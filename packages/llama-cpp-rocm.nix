@@ -10,22 +10,22 @@
   rocmGpuTargets = [ "gfx1151" ];
 }).overrideAttrs
   (oa: rec {
-    version = "11935";
+    version = "12977";
     src = fetchFromGitHub {
       owner = "ggml-org";
       repo = "llama.cpp";
       tag = "b${version}";
-      hash = "sha256-PAAOOHKz0SZFgCodE2IQKYhbIBysrYr0Yesnw+xXy/I=";
+      hash = "sha256-ERuZOTZtLuMDDRqMhdE+aR57bFqwZ3S7u1k1RByjzww=";
       leaveDotGit = true;
       postFetch = ''
         git -C "$out" rev-parse --short HEAD > $out/COMMIT
         find "$out" -name .git -print0 | xargs -0 rm -rf
       '';
     };
-    npmRoot = "tools/ui";
-    npmDepsHash = "sha256-XLtEZsSFdk+2SyfXzBp8HQ2e27PQPpDCn1YjePU1/9w=";
+    npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
+    # Upstream now guards both MoE MMVF paths; the local AMD patch is obsolete.
     # nixpkgs' backports target its older release and are already in ours.
-    patches = [ ../patches/llama-cpp-amd-mmvf-odd-cols.patch ];
+    patches = [ ];
     # Needs a downloaded model; its fixture would re-enable test-download-model.
     disabledTests = (oa.disabledTests or [ ]) ++ [ "test-llama-context-model" ];
 
@@ -43,7 +43,7 @@
     preConfigure = ''
       export NIX_ENFORCE_NO_NATIVE=0
       appendToVar cmakeFlags "-DLLAMA_BUILD_COMMIT=$(cat COMMIT)"
-      pushd ${npmRoot}
+      pushd ${oa.npmRoot}
       LLAMA_BUILD_NUMBER=${version} npm run build
       popd
     '';
