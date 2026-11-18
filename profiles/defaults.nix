@@ -66,6 +66,7 @@ in
     pkgs.btop
     pkgs.cacert
     pkgs.curl
+    pkgs.dix
     pkgs.fd
     pkgs.file
     pkgs.fish
