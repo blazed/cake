@@ -30,6 +30,14 @@ let
     echo "## paths the agent should reach"
     allowed "$HOME/.claude"
     allowed "$HOME/.claude.json"
+    allowed "$HOME/.cargo/credentials.toml"
+    blocked "$HOME/.cargo/unrelated"
+    if [ "$(cat "$HOME/.cargo/credentials.toml")" != 'CARGO_SENTINEL' ]; then
+      echo "MISSING: Cargo credential content"; rc=1
+    fi
+    if echo MUTATION >> "$HOME/.cargo/credentials.toml" 2>/dev/null; then
+      echo "LEAK: Cargo credentials are writable"; rc=1
+    fi
     allowed "$HOME/.config/git/ignore"
     if [ "$(cat "$HOME/.config/git/ignore")" = '*.global-ignore' ]; then
       echo "ok:   global Git ignore mounted"
@@ -93,6 +101,9 @@ pkgs.testers.runNixOSTest {
     machine.succeed(
         "su - tester -c 'umask 077; "
         "mkdir -p ~/.ssh ~/.aws ~/.gnupg ~/.kube ~/.config/gcloud ~/.config/git ~/.codex ~/.pi ~/code ~/.claude ~/work; "
+        "mkdir -p ~/.cargo; "
+        "echo CARGO_SENTINEL > ~/.cargo/credentials.toml; "
+        "echo PRIVATE > ~/.cargo/unrelated; "
         "echo \"*.global-ignore\" > ~/.config/git/ignore; "
         "echo PRIVKEY > ~/.ssh/id_ed25519; "
         "echo CREDS > ~/.aws/credentials; "

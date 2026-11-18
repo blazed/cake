@@ -92,6 +92,7 @@ let
       time-zone
       mount-cwd
       (try-readonly (noescape "~/.config/git/ignore"))
+      (try-readonly (noescape "~/.cargo/credentials.toml"))
       no-new-session
       (try-fwd-env "TERM")
       (try-fwd-env "COLORTERM")
