@@ -160,6 +160,53 @@ in
         };
         llama-server = lib.getExe' pkgs.llama-cpp-rocm "llama-server";
 
+        # Diffusion swaps with interactive LLMs; the camera group stays resident.
+        mkQwenImage =
+          {
+            denoiser,
+            name,
+            description,
+            sampling,
+          }:
+          {
+            inherit name description;
+            cmd = lib.concatStringsSep "\n" (
+              [
+                (lib.getExe pkgs.stable-diffusion-cpp-rocm)
+                "--listen-ip 127.0.0.1"
+                "--listen-port \${PORT}"
+                "--diffusion-model ${denoiser}"
+                "--llm ${qwenImageEncoder}"
+                "--llm_vision ${qwenImageVision}"
+                "--vae ${qwenImageVae}"
+                # Limits managed GPU allocations, not total memory.
+                "--max-vram 24"
+                "--vae-tiling"
+                "--threads 8"
+                "--width 1024"
+                "--height 1024"
+                "--batch-count 1"
+                "--seed -1"
+              ]
+              ++ sampling
+            );
+            proxy = "http://127.0.0.1:\${PORT}";
+            # sd-server listens after loading the model.
+            checkEndpoint = "/v1/models";
+            ttl = 300;
+            concurrencyLimit = 1;
+            sendLoadingState = false;
+            # Applies to JSON generation, not multipart editing.
+            filters.setParams.n = 1;
+            capabilities = {
+              "in" = [
+                "text"
+                "image"
+              ];
+              out = [ "image" ];
+            };
+          };
+
         # KV dtype convention: q8 weights keep q8_0/q8_0 (max-context memory saving);
         # q4/q6 weights use f16/f16 (f16 avoids the severe long-context slowdown that
         # quantized V cache causes on gfx1151).
@@ -274,46 +321,15 @@ in
       in
       {
         models = {
-          # Keep diffusion in the default swap group: interactive LLMs unload,
-          # while the persistent camera group stays resident. Usage: ./ai.md.
-          "qwen-image-2.1:q4" = {
+          "qwen-image-2.1:q4" = mkQwenImage {
+            denoiser = qwenImageDenoiser;
             name = "Qwen Image 2.1 Q4";
             description = "On-demand image generation and editing; unloads after five idle minutes.";
-            cmd = lib.concatStringsSep "\n" [
-              (lib.getExe pkgs.stable-diffusion-cpp-rocm)
-              "--listen-ip 127.0.0.1"
-              "--listen-port \${PORT}"
-              "--diffusion-model ${qwenImageDenoiser}"
-              "--llm ${qwenImageEncoder}"
-              "--llm_vision ${qwenImageVision}"
-              "--vae ${qwenImageVae}"
-              # Budget managed GPU allocations, not total process/shared RAM.
-              "--max-vram 24"
-              "--vae-tiling"
-              "--threads 8"
-              "--width 1024"
-              "--height 1024"
-              "--batch-count 1"
+            sampling = [
               "--steps 20"
               "--cfg-scale 6.0"
               "--sampling-method euler"
-              "--seed -1"
             ];
-            proxy = "http://127.0.0.1:\${PORT}";
-            # sd-server has no /health; it starts listening after model loading.
-            checkEndpoint = "/v1/models";
-            ttl = 300;
-            concurrencyLimit = 1;
-            sendLoadingState = false;
-            # JSON generation filter; multipart editing uses the backend default.
-            filters.setParams.n = 1;
-            capabilities = {
-              "in" = [
-                "text"
-                "image"
-              ];
-              out = [ "image" ];
-            };
           };
           "nemotron-3.5-bolt-e4b:q8" = mkModel {
             # Unsloth ships no plain Q8_0 for E4B.
