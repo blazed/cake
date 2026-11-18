@@ -176,6 +176,7 @@ in
             extraArgs ? [ ],
             mtp ? false,
             flashAttention ? true,
+            loadMode ? "dio",
             thinking ? true,
             chatTemplateFile ? null,
             reasoningFormat ? null,
@@ -229,7 +230,7 @@ in
                 "-fa ${if flashAttention then "on" else "off"}"
                 "--cache-type-k ${kv}"
                 "--cache-type-v ${kv}"
-                "--load-mode dio"
+                "--load-mode ${loadMode}"
               ]
               ++ sampling
               ++ [
@@ -365,6 +366,29 @@ in
               "--top-k 64"
             ];
             extraArgs = [ "--spec-type draft-dflash" ];
+          };
+          "qwen4-35b-a3b:q8" = mkModel {
+            # https://unsloth.ai/docs/models/qwen4
+            # llama.cpp auto-loads the matching vision projector from this repo.
+            hf = "unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL";
+            name = "Qwen4 35B A3B UD-Q8_K_XL";
+            description = "Qwen4 35B MoE with image input, tool calling and MTP.";
+            vision = true;
+            tools = true;
+            kv = "q8_0";
+            mtp = true;
+            # Read the engram from disk on demand instead of keeping it resident.
+            loadMode = "mmap";
+            extraArgs = [
+              "--lazy-mode on"
+              "-ot per_layer_token_embd=CPU"
+            ];
+            sampling = [
+              "--temp 1.0"
+              "--top-p 0.95"
+              "--top-k 20"
+              "--min-p 0.0"
+            ];
           };
           "qwen3.8-27b:q8" = mkModel {
             hf = "unsloth/Qwen3.8-27B-GGUF:Q8_0";

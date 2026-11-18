@@ -10,6 +10,31 @@ nix eval --json --no-write-lock-file \
     # Removed as unused; guard against accidental reintroduction.
     | ([.models | keys[] | select(test("^(deepseek-|qwen3-14b|qwen3-vl-)"))] == [])
       and ($settings.models["qwen3.8-27b:q8"].cmd | contains("--spec-type draft-mtp"))
+      # Qwen4 needs mmap for on-demand engram reads; other models retain DirectIO.
+      and ($settings.models["qwen4-35b-a3b:q8"] as $m
+        | ($m.cmd | split("\n")) as $args
+        | ($m.capabilities == {in: ["text", "image"], out: ["text"], context: 262144, tools: true})
+          and ([
+            "--hf-repo unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL",
+            "--load-mode mmap",
+            "--lazy-mode on",
+            "-ot per_layer_token_embd=CPU",
+            "--cache-type-k q8_0",
+            "--cache-type-v q8_0",
+            "--spec-type draft-mtp",
+            "--spec-draft-n-max 2",
+            "--reasoning-preserve",
+            "--temp 1.0",
+            "--top-p 0.95",
+            "--top-k 20",
+            "--min-p 0.0"
+          ] - $args == [])
+          and ([$args[] | select(startswith("--load-mode "))] == ["--load-mode mmap"])
+          and ($args | index("--no-mmproj") | not)
+          and (all($settings.groups[]; .members | index("qwen4-35b-a3b:q8") | not)))
+      and (all($settings.models | to_entries[]
+        | select(.key != "qwen4-35b-a3b:q8" and (.value.cmd | contains("/bin/llama-server")));
+        [.value.cmd | split("\n")[] | select(startswith("--load-mode "))] == ["--load-mode dio"]))
       and ($settings.models["qwen3.5-4b:camera-q8"].ttl == 0)
       and ($settings.models["qwen3.5-4b:camera-q8"].cmd | contains("--hf-repo unsloth/Qwen3.5-4B-GGUF:Q8_0"))
       and ($settings.models["qwen3.5-4b:camera-q8"].cmd | contains("--reasoning off"))
