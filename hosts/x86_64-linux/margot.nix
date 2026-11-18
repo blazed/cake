@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   adminUser,
@@ -24,6 +25,9 @@
     frigate-camera-env = {
       file = ../../secrets/margot/frigate-camera-env.age;
     };
+    huggingface-env = {
+      file = ../../secrets/margot/huggingface-env.age;
+    };
     k3s-token = {
       file = ../../secrets/k3s/token.age;
     };
@@ -35,6 +39,10 @@
       owner = "1447";
     };
   };
+
+  systemd.services.llama-swap.serviceConfig.EnvironmentFile = [
+    config.age.secrets.huggingface-env.path
+  ];
 
   services.k3s.serverAddr = "https://10.0.10.10:6443";
   services.k3s.settings.node-label."exsules.com/lan-l2" = "true";
