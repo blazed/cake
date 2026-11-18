@@ -34,6 +34,22 @@
   hardware.amdgpu.overdrive.enable = true;
 
   services.arctis-sound-manager.enable = true;
+  # Disabling the auto-router stopped reconnect hangs in testing.
+  systemd.user.services.arctis-video-router.enable = false;
+  services.pipewire.extraConfig =
+    let
+      # Route native Factorio by its process binary.
+      factorioRules = [
+        {
+          matches = [ { "application.process.binary" = "factorio"; } ];
+          actions.update-props."target.object" = "Arctis_Game";
+        }
+      ];
+    in
+    {
+      client."90-factorio-routing"."stream.rules" = factorioRules;
+      pipewire-pulse."90-factorio-routing"."pulse.rules" = factorioRules;
+    };
   security.polkit.enablePkexecWrapper = true;
 
   age.secrets = {
@@ -151,7 +167,6 @@
               "spotify": "Arctis_Media",
           }, json.loads, lambda data, stream: json.dump(data, stream, indent=2))
           # ASM selects Media on connect; keep audio on the headset when it disconnects.
-          # Its router already recognizes browsers, common chat apps and Wine/Proton.
           merge("settings/general_settings.yaml", {
               "redirect_audio_on_connect": True,
               "redirect_audio_on_disconnect": False,
@@ -190,5 +205,4 @@
   };
   virtualisation.libvirtd.enable = true;
   virtualisation.spiceUSBRedirection.enable = true;
-
 }
