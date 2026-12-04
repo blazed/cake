@@ -59,7 +59,10 @@ in
     wl-clipboard-x11
     xdg-utils
     # keep-sorted end
-  ]) ++ [ inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr ];
+  ]) ++ [
+    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr
+    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.paseo-desktop
+  ];
 
   xdg.configFile."wpaperd/wallpaper.toml".source = pkgs.writeText "wallpaper.toml" ''
     [default]

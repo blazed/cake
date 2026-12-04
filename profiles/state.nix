@@ -58,6 +58,10 @@
         ".claude"
         ".codex"
         ".config/LM Studio"
+        {
+          directory = ".config/Paseo";
+          mode = "0700";
+        }
         ".config/Proton"
         ".config/Signal"
         ".config/Slack"
@@ -103,6 +107,10 @@
         ".mail"
         ".mozilla"
         ".omp"
+        {
+          directory = ".paseo";
+          mode = "0700";
+        }
         ".pi"
         ".steam"
         ".terraform.d"
