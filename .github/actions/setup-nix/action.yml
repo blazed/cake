@@ -14,7 +14,7 @@ runs:
           connect-timeout = 15
     # Pull only. The action's own push runs in a post step whose failure
     # fails an otherwise green job; pushing is done by ../cachix-push.
-    - uses: cachix/cachix-action@v17
+    - uses: cachix/cachix-action@v18
       with:
         name: blazed
         skipPush: true
