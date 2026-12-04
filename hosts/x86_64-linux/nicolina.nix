@@ -103,10 +103,6 @@
         ".config/arctis_manager"
         ".config/input-remapper-2"
         ".local/share/pipewire/hrir_hesuvi"
-        {
-          directory = ".paseo";
-          mode = "0700";
-        }
       ];
     };
   };
