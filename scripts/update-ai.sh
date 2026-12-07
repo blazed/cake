@@ -3,6 +3,9 @@
 # (patches included). A bump that fails is reverted with a warning so the rest of
 # the update PR can still land.
 set -uo pipefail
+held=()
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
 
 latest() {
   # releases/latest is unreliable (llama.cpp marks a 0.x release as latest).
@@ -11,18 +14,25 @@ latest() {
 }
 
 skip() {
-  git checkout -- "$1"
-  echo "::warning::$2: update failed, skipped (stale patch?)"
+  cp "$tmp/${1##*/}" "$1" || exit 1
+  held+=("$2")
+  echo "::warning::$2: update failed, held back (see errors above)"
 }
 
 f=packages/llama-swap-patched.nix
+cp "$f" "$tmp/" || exit 1
+# The parent's patch check needs the UI, so refresh its hashes first.
+# Both share version/src. --no-src updates the parent's Go hash without
+# triggering nix-update's premature patch check; --build still checks patches.
 if ! { v=$(latest mostlygeek/llama-swap v) &&
-  nix-update --flake --override-filename "$f" --version "$v" --build --subpackage ui llama-swap-patched; }; then
+  nix-update --flake --override-filename "$f" --version "$v" llama-swap-patched.ui &&
+  nix-update --flake --override-filename "$f" --version skip --no-src --build llama-swap-patched; }; then
   skip "$f" llama-swap
 fi
 
 # A full ROCm build is too heavy here; only check that our patches still apply.
 f=packages/llama-cpp-rocm.nix
+cp "$f" "$tmp/" || exit 1
 if ! { v=$(latest ggml-org/llama.cpp b) &&
   nix-update --flake --override-filename "$f" --version "$v" llama-cpp-rocm &&
   nix build --no-link --impure --expr '
@@ -36,4 +46,8 @@ if ! { v=$(latest ggml-org/llama.cpp b) &&
       postPatch = p.postPatch or "";
     }'; }; then
   skip "$f" llama.cpp
+fi
+
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+  echo "held=${held[*]}" >>"$GITHUB_OUTPUT"
 fi
