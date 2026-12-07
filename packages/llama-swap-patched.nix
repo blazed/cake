@@ -4,12 +4,12 @@
   fetchFromGitHub,
 }:
 llama-swap.overrideAttrs (oa: rec {
-  version = "267";
+  version = "280";
   src = fetchFromGitHub {
     owner = "mostlygeek";
     repo = "llama-swap";
     tag = "v${version}";
-    hash = "sha256-NR9XO/RyzxOzSODNe42VqevmXw/TchrLFJr4iqbbGIM=";
+    hash = "sha256-6rN/iTjQvxPFrZxHGfgh82dJowmumlG+hASr/HCMrj0=";
     leaveDotGit = true;
     postFetch = ''
       cd "$out"
@@ -18,7 +18,7 @@ llama-swap.overrideAttrs (oa: rec {
       find "$out" -name .git -print0 | xargs -0 rm -rf
     '';
   };
-  vendorHash = "sha256-nauMUxfDugvYnA74eVm8jaUt+l1V7gNvL89f6l2Ls8w=";
+  vendorHash = "sha256-ESaG4DYGGlK+tPM9qHMcDSI0TLkg+DdMC6E8ik0jxIw=";
   patches = (oa.patches or [ ]) ++ [ ../patches/llama-swap-metrics-ttl.patch ];
   tags = (oa.tags or [ ]) ++ [ "embed_ui" ];
   # shortcut-debt: forwardGpuStats drops stats when a subscriber's one-slot
@@ -32,12 +32,18 @@ llama-swap.overrideAttrs (oa: rec {
     rm -rf internal/server/ui_dist
     cp -r ${passthru.ui}/ui_dist internal/server/
   '';
+  # New upstream utilities are not yet handled by nixpkgs' installPhase.
+  preInstall = (oa.preInstall or "") + ''
+    mkdir -p "$utils/bin"
+    mv "$GOPATH/bin/"{perftool,gensource} "$utils/bin/"
+    mv "$GOPATH/bin/gen" "$utils/bin/llama-swap-docs-gen"
+  '';
   passthru = oa.passthru // {
     ui = buildNpmPackage {
       pname = "llama-swap-ui";
       inherit version src;
       sourceRoot = "${src.name}/ui";
-      npmDepsHash = "sha256-lmhRJ8275PIQ+7vHdr9aZ31lYeXUkXrWnlvuwOadjRQ=";
+      npmDepsHash = "sha256-VDw00KHXSyShQgMXop4+3lSDcXMtQmdMeOak9HX8msk=";
       postPatch = ''
         substituteInPlace vite.config.ts \
           --replace-fail "../internal/server/ui_dist" "${placeholder "out"}/ui_dist"
