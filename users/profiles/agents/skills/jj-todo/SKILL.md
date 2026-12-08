@@ -152,6 +152,23 @@ When `jj_todo` is unavailable, use the Nushell helper scripts documented in [CLI
 
 Use `jj describe <rev> -m "…"`, or `jj describe <rev> --stdin` for multi-line messages. Never bypass the check with `--allow-private`.
 
+### Publishing as a PR stack
+
+A task DAG is not automatically a publishable stack. Choose explicit PR boundaries
+and place bookmarks on a linear dependency chain; do not flatten independent
+branches or rewrite other tasks without approval. One PR may contain several
+task revisions, and one task need not become a separate PR.
+
+Before pushing, inspect every ancestor that will be published, not just bookmarked
+tips. Apply the landing rules above to completed task revisions; unfinished or
+private task ancestors must not leak into a published stack. Do not bypass
+`git.private-commits` through Git or `gh stack` branch pushes.
+
+Use the stacked-PR recipe in `jj-core`: push selected bookmarks with JJ, create
+PRs with explicit chained bases, then link PR numbers bottom-to-top. Keep local
+task planning in JJ; do not adopt the stack with `gh stack init` or let `gh stack`
+manage local rebases. Publishing and merging require separate authorization.
+
 ## References
 
 - [CLI workflow](references/cli-workflow.md) — helper scripts, linear transitions, and DAG construction
