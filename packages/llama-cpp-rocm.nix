@@ -10,19 +10,19 @@
   rocmGpuTargets = [ "gfx1151" ];
 }).overrideAttrs
   (oa: rec {
-    version = "13083";
+    version = "13132";
     src = fetchFromGitHub {
       owner = "ggml-org";
       repo = "llama.cpp";
       tag = "b${version}";
-      hash = "sha256-ALEcZlz0uD0MOw/yzoSlMXRutjicBhWp2I5JwF5kh3I=";
+      hash = "sha256-C99erY0KqSqv1vKyLx5z6CdQkFBIdmAKTD3EIZzzjhk=";
       leaveDotGit = true;
       postFetch = ''
         git -C "$out" rev-parse --short HEAD > $out/COMMIT
         find "$out" -name .git -print0 | xargs -0 rm -rf
       '';
     };
-    npmDepsHash = "sha256-ogXf1Ay3TnCLbkMcXVHdZhxL3PzJdlMT+RyXpcy/Qrw=";
+    npmDepsHash = "sha256-DTRhawes52okfj8z8F5fhrU7KeAOUoxyAcb1xaaRyiw=";
     # Upstream now guards both MoE MMVF paths; the local AMD patch is obsolete.
     # nixpkgs' backports target its older release and are already in ours.
     patches = [ ];
