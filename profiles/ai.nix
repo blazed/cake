@@ -14,6 +14,11 @@ let
   # prepared by hand: download the GGUF shards under models/, then build the pack with the
   # package's tools/iq_pack.py --compat-bf16.
   strataData = "/var/cache/llama-swap/strata";
+  # Strata rejects unknown Host names (DNS rebinding protection); IPs and localhost pass.
+  strataAllowedHosts = [
+    "ai.${tailnet}.ts.net"
+    config.networking.hostName
+  ];
   # Engine flags as planned by upstream's launcher for this machine. With the drafter pack
   # present under ${strataData}/dflash2 the server switches drafting to DFlash2 by itself.
   mkStrataModel =
@@ -67,12 +72,7 @@ let
           # model below is an Unsloth UD-IQ4_XS quant.
           model_name = "qwen3.8-flash-next-unsloth-ud-iq4_xs";
           backend = "hip";
-          # Strata rejects unknown Host names (DNS rebinding protection); these are the
-          # names clients reach llama-swap under. IP addresses and localhost always pass.
-          allowed_hosts = [
-            "ai.${tailnet}.ts.net"
-            config.networking.hostName
-          ];
+          allowed_hosts = strataAllowedHosts;
           vision = {
             exe = lib.getExe' pkgs.strata "strata-vision";
             mmproj = "${strataData}/models/mmproj-Qwen3.8-Flash-Next-BF16.gguf";
@@ -406,6 +406,68 @@ in
               "--min-p 0.0"
             ];
           };
+          "qwen4-35b-a3b:strata-ultra" =
+            let
+              id = "qwen4-35b-a3b:strata-ultra";
+              data = "${strataData}/qwen4-ultra"; # Staging: profiles/strata-qwen4.md
+              context = 262144;
+              source = "https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata/resolve/be0314cb8e869650794a139c336a62af475ec561";
+              mtp = pkgs.fetchurl {
+                url = "${source}/Qwen4-35B-A3B-MTP-ptq-e45bb9529f2e.strata";
+                hash = "sha256-MyUcSw03x/HargcMhdJ2NjEKCXpzU/VZX26RFKRjIkg=";
+              };
+              vision = pkgs.fetchurl {
+                url = "${source}/Qwen4-35B-A3B-Vision.strata";
+                hash = "sha256-lQzxkk9wzHAi13qGCOJTBEHId8RmgJVXE5Le058gBbA=";
+              };
+              runConfig = pkgs.writeText "strata-qwen4-ultra.json" (
+                builtins.toJSON {
+                  exe = lib.getExe' pkgs.strata-qwen4 "strata-q4-lite";
+                  args = [
+                    "--model"
+                    "${data}/Qwen4-35B-A3B-Ultra.strata"
+                    "--ple-gguf"
+                    "${data}/Qwen4-35B-A3B-PLE-Q8_0.gguf"
+                    "--max-ctx"
+                    (toString context)
+                    "--vision"
+                    "${vision}"
+                    # No GPU memory reserved for the image encoder alongside Frigate.
+                    "--vision-device"
+                    "cpu"
+                  ];
+                  tokenizer = "${pkgs.strata-qwen4}/share/strata/tokenizer";
+                  model_name = id;
+                  backend = "hip";
+                  arch = "qwen4exp_q4_lite";
+                  qwen4_mtp = "${mtp}";
+                  qwen4_mtp_mode = "on";
+                  allowed_hosts = strataAllowedHosts;
+                }
+              );
+            in
+            {
+              name = "Qwen4 35B A3B Ultra (Strata)";
+              description = "Qwen4 Ultra on Strata HIP with Q8 Engram, MTP, image input, and tool calling.";
+              cmd = lib.concatStringsSep "\n" [
+                (lib.getExe pkgs.strata-qwen4)
+                "--engine strata"
+                "--config ${runConfig}"
+                "--host 127.0.0.1"
+                "--port \${PORT}"
+                "--no-api-key"
+              ];
+              proxy = "http://127.0.0.1:\${PORT}";
+              capabilities = {
+                "in" = [
+                  "text"
+                  "image"
+                ];
+                out = [ "text" ];
+                inherit context;
+                tools = true;
+              };
+            };
           "qwen3.8-27b:q8" = mkModel {
             hf = "unsloth/Qwen3.8-27B-GGUF:Q8_0";
             name = "Qwen3.8 27B Q8";

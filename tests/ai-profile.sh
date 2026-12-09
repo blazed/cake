@@ -68,6 +68,15 @@ nix eval --json --no-write-lock-file \
           and (.proxy == "http://127.0.0.1:${PORT}")
           and (.capabilities == {in: ["text", "image"], out: ["text"], context: 262144, tools: true})
           and (all($settings.groups[]; .members | index($id) | not)))
+      and ($settings.models["qwen4-35b-a3b:strata-ultra"] as $m
+        | ($m.cmd | split("\n")) as $args
+        | ($args[0] | test("/[^/]+-strata-qwen4-[^/]+/bin/strata-server$"))
+          and (["--engine strata", "--host 127.0.0.1", "--port ${PORT}", "--no-api-key"] - $args == [])
+          and ($m.cmd | contains("-strata-qwen4-ultra.json"))
+          and ($m.proxy == "http://127.0.0.1:${PORT}")
+          and ($m.capabilities == {in: ["text", "image"], out: ["text"], context: 262144, tools: true})
+          and (all($settings.groups[]; .members | index("qwen4-35b-a3b:strata-ultra") | not))
+          and ($settings.hooks.on_startup.preload | index("qwen4-35b-a3b:strata-ultra") | not))
       # Chat-only models: text capabilities without the tools key (no agentic use).
       and ($settings.models["gemma-4-12b:q8"].capabilities == {in: ["text"], out: ["text"], context: 131072})
       and ($settings.models["gemma-4-12b:q8"].cmd | contains("--hf-repo unsloth/gemma-4-12b-it-GGUF:Q8_0"))

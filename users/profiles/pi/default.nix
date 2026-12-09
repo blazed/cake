@@ -234,6 +234,28 @@ let
             };
           }
           {
+            id = "qwen4-35b-a3b:strata-ultra";
+            name = "Qwen4 35B A3B Ultra (Strata)";
+            reasoning = true;
+            thinkingLevelMap = {
+              minimal = "low";
+              medium = "high";
+              xhigh = "xhigh";
+            };
+            input = [
+              "text"
+              "image"
+            ];
+            contextWindow = 262144;
+            maxTokens = 32768;
+            cost = {
+              input = 0;
+              output = 0;
+              cacheRead = 0;
+              cacheWrite = 0;
+            };
+          }
+          {
             # Served by the Strata engine behind llama-swap (see profiles/ai.nix).
             id = "qwen3.8-flash-next:ud-iq4-xs";
             name = "Qwen3.8 Flash Next UD-IQ4_XS (Strata)";
