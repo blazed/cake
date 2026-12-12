@@ -65,6 +65,12 @@ in
         loki.write "default" {
           endpoint {
             url = "${cfg.lokiURL}"
+
+            // Cover 30m of Loki maintenance: after ramp-up retries wait 16–30s.
+            // shortcut-debt: in-flight batches are volatile. Enable WAL once
+            // stable if Alloy must restart while Loki is offline.
+            max_backoff_period  = "30s"
+            max_backoff_retries = 120
           }
         }
 
