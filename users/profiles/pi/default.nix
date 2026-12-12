@@ -27,23 +27,22 @@ let
   themeName = "catppuccin-frappe";
   settings = {
     defaultProvider = "openai-codex";
-    defaultModel = "gpt-6-astra";
+    defaultModel = "gpt-6.3-astra";
     defaultThinkingLevel = "medium";
     enabledModels = [
       "claude-bridge/claude-fable-5-2"
-      "claude-bridge/claude-haiku-5-5"
       "claude-bridge/claude-opus-5-5"
       "claude-bridge/claude-sonnet-5-5"
-      "commandcode/Qwen/Qwen3.8-Flash"
-      "commandcode/Qwen/Qwen3.8-Max-0902"
+      "commandcode/Qwen/Qwen4-Max"
       "commandcode/deepseek/deepseek-v4.1-flash"
-      "commandcode/moonshotai/Kimi-K3"
+      "commandcode/minimax/minimax-m4"
+      "commandcode/moonshotai/Kimi-K3.1-Pro"
       "commandcode/z-ai/glm-5.3-flash"
       "commandcode/zai-org/GLM-5.3"
-      "openai-codex/gpt-6-astra"
       "openai-codex/gpt-6-luna"
-      "openai-codex/gpt-6.1-sol"
       "openai-codex/gpt-6.1-terra"
+      "openai-codex/gpt-6.2-sol"
+      "openai-codex/gpt-6.3-astra"
     ];
     enableInstallTelemetry = false;
     enableSkillCommands = true;
@@ -72,13 +71,13 @@ let
     researcher = {
       tools = "read,web_enable,web_search,fetch_content,get_search_content,source_check,caller_ping";
       description = "Research the assigned question, cite sources, and distinguish verified findings from uncertainty. Do not edit files.";
-      model = "openai-codex/gpt-6.1-sol";
+      model = "openai-codex/gpt-6.2-sol";
       thinking = "high";
     };
     delegate = {
       tools = "all";
       description = "Complete a bounded delegated task and report results and validation.";
-      model = "openai-codex/gpt-6.1-sol";
+      model = "openai-codex/gpt-6.2-sol";
       thinking = "medium";
     };
     worker = {
@@ -90,13 +89,13 @@ let
     reviewer = {
       tools = "read,grep,find,ls,caller_ping";
       description = "Review the assigned changes for concrete defects with source evidence. Do not edit files.";
-      model = "openai-codex/gpt-6-astra";
+      model = "openai-codex/gpt-6.3-astra";
       thinking = "xhigh";
     };
     oracle = {
       tools = "read,grep,find,ls,bash,caller_ping";
       description = "Analyze a difficult design or debugging question and recommend an evidence-based approach. Do not edit files.";
-      model = "openai-codex/gpt-6-astra";
+      model = "openai-codex/gpt-6.3-astra";
       thinking = "xhigh";
     };
   };
