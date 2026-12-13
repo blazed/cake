@@ -35,6 +35,14 @@ in
     '';
   };
 
+  # The weekly prune cache reached 5.7 GiB on Sophia's 8 GiB tmpfs root.
+  environment.persistence."/keep".directories = lib.mkIf config.ephemeralRoot [
+    {
+      directory = "/var/cache/restic-backups-actual-budget-prune";
+      mode = "0700";
+    }
+  ];
+
   services.restic.backups.actual-budget-prune = {
     environmentFile = config.age.secrets.restic-env.path;
     passwordFile = config.age.secrets.restic-pw.path;
