@@ -131,8 +131,8 @@ GitHub stack relationships and explicitly approved remote operations.
 ```nu
 jj git push --bookmark blzd/first --bookmark blzd/second
 
-gh pr create --draft --head blzd/first --base main
-gh pr create --draft --head blzd/second --base blzd/first
+gh pr create --head blzd/first --base main
+gh pr create --head blzd/second --base blzd/first
 
 # Replace these with the PR numbers returned above.
 gh stack link 1501 1502
@@ -142,8 +142,7 @@ Do not pass branch names to `gh stack link`: it pushes them through Git, bypassi
 JJ's private-commit checks. PR-number arguments avoid that push (do not create
 numeric bookmarks that collide with PR numbers). Linking is a remote mutation:
 it can create stack relationships and retarget existing PR bases. Obtain the
-same publishing authorization as for opening a PR. New PRs should remain drafts
-unless the user requests readiness for review.
+same publishing authorization as for opening a PR.
 
 For later edits, use JJ to rewrite/rebase and push all affected bookmarks. To add
 a layer, create its PR and link the full ordered list of PR numbers again.
