@@ -6,12 +6,12 @@
 }:
 llama-swap.overrideAttrs (
   finalAttrs: oa: rec {
-    version = "282";
+    version = "283";
     src = fetchFromGitHub {
       owner = "mostlygeek";
       repo = "llama-swap";
       tag = "v${version}";
-      hash = "sha256-5ngxhzd6ND+Q3oPskTujgBjgWlW9vSYQ2Yls6Hw6al4=";
+      hash = "sha256-CnYHrccWRBk+WIBBTkh/ke1dQgKOZGlztJhHTI3a4Fk=";
       leaveDotGit = true;
       postFetch = ''
         cd "$out"
