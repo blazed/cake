@@ -29,24 +29,27 @@
 
   boot.loader.systemd-boot.memtest86.enable = true;
 
-  boot.initrd = {
-    systemd.enable = true;
-  };
-
   services.ratbagd.enable = true;
   services.lact.enable = true;
   hardware.amdgpu.overdrive.enable = true;
 
-  services.arctis-sound-manager = {
-    enable = true;
-    # shortcut-debt: upstream passes "--flag VAR : value" as single makeWrapperArgs
-    # elements, which break under structuredAttrs. Remove when upstream splits them.
-    package =
-      inputs.arctis-sound-manager.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
-        (old: {
-          makeWrapperArgs = lib.concatMap (lib.splitString " ") old.makeWrapperArgs;
-        });
-  };
+  services.arctis-sound-manager.enable = true;
+  # Disabling the auto-router stopped reconnect hangs in testing.
+  systemd.user.services.arctis-video-router.enable = false;
+  services.pipewire.extraConfig =
+    let
+      # Route native Factorio by its process binary.
+      factorioRules = [
+        {
+          matches = [ { "application.process.binary" = "factorio"; } ];
+          actions.update-props."target.object" = "Arctis_Game";
+        }
+      ];
+    in
+    {
+      client."90-factorio-routing"."stream.rules" = factorioRules;
+      pipewire-pulse."90-factorio-routing"."pulse.rules" = factorioRules;
+    };
   security.polkit.enablePkexecWrapper = true;
 
   age.secrets = {
@@ -107,6 +110,26 @@
   home-manager = {
     users.${adminUser.name} = { lib, ... }: {
       imports = [ ../../users/profiles/workstation.nix ];
+      systemd.user.services.paseo = {
+        Unit.Description = "Paseo agent workspace";
+        Service = {
+          ExecStart = "${pkgs.paseo}/bin/paseo daemon run";
+          WorkingDirectory = "%h";
+          Environment = [
+            "PATH=%h/.nix-profile/bin:%h/.local/state/nix/profile/bin:/etc/profiles/per-user/${adminUser.name}/bin:/run/wrappers/bin:/run/current-system/sw/bin"
+            "PASEO_HOME=%h/.paseo"
+            "PASEO_LISTEN=127.0.0.1:6767"
+            "PASEO_RELAY_ENABLED=true"
+            "PASEO_SERVICE_PROXY_ENABLED=false"
+            "PASEO_WEB_UI_ENABLED=true"
+          ];
+          Restart = "on-failure";
+          RestartSec = 5;
+          TimeoutStopSec = 30;
+          UMask = "0077";
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
       home.activation.arctisRouting = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         run ${
           (pkgs.python3.withPackages (ps: [ ps.ruamel-yaml ]))
@@ -139,11 +162,10 @@
               "Firefox": "Arctis_Media",
               "spotify": "Arctis_Media",
           }, json.loads, lambda data, stream: json.dump(data, stream, indent=2))
-          # ASM selects Media on connect and a non-Arctis sink on disconnect.
-          # Its router already recognizes browsers, common chat apps and Wine/Proton.
+          # ASM selects Media on connect; keep audio on the headset when it disconnects.
           merge("settings/general_settings.yaml", {
               "redirect_audio_on_connect": True,
-              "redirect_audio_on_disconnect": True,
+              "redirect_audio_on_disconnect": False,
           }, yaml.load, yaml.dump)
         ''}
       '';
@@ -171,10 +193,12 @@
 
   programs.virt-manager.enable = true;
   users.groups.libvirtd.members = [ adminUser.name ];
-  users.users.${adminUser.name}.extraGroups = [
-    "libvirtd"
-  ];
+  users.users.${adminUser.name} = {
+    linger = true;
+    extraGroups = [
+      "libvirtd"
+    ];
+  };
   virtualisation.libvirtd.enable = true;
   virtualisation.spiceUSBRedirection.enable = true;
-
 }

@@ -13,43 +13,36 @@ let
   mergeJson = import ../agents/merge-json.nix { inherit pkgs lib; };
 
   thirdPartyPackages = [
-    "npm:@juicesharp/rpiv-ask-user-question@2.13.9"
-    "npm:@vanillagreen/pi-tool-renderer@2.0.10"
-    "npm:pi-blackhole@0.5.13"
-    "npm:pi-claude-bridge@0.9.3"
-    "npm:pi-commandcode-provider@0.7.8"
+    "npm:@juicesharp/rpiv-ask-user-question@2.16.0"
+    "npm:@vanillagreen/pi-tool-renderer@2.0.16"
+    "npm:pi-blackhole@0.6.0"
+    "npm:pi-claude-bridge@0.13.3"
+    "npm:pi-commandcode-provider@0.8.10"
     "npm:pi-quiet-tools@0.2.0"
-    {
-      source = "npm:pi-subagents@0.78.0";
-      skills = [ "skills/pi-subagents/SKILL.md" ];
-      prompts = [ "!prompts/council.md" ];
-    }
-    "npm:pi-web-access@0.42.0"
+    # Edxeth v2.9.2; the npm package named pi-subagents belongs to Nico.
+    "git:github.com/edxeth/pi-subagents@cf6dbf41c17986f3882e6804a68e8fb8282d25e6"
+    "npm:pi-web-access@0.48.0"
   ];
 
   themeName = "catppuccin-frappe";
   settings = {
-    defaultTools = [
-      "codemode"
-    ];
     defaultProvider = "openai-codex";
-    defaultModel = "gpt-6-astra";
+    defaultModel = "gpt-6.3-astra";
     defaultThinkingLevel = "medium";
     enabledModels = [
-      "claude-bridge/claude-fable-5-1"
-      "claude-bridge/claude-haiku-5-5"
+      "claude-bridge/claude-fable-5-2"
       "claude-bridge/claude-opus-5-5"
       "claude-bridge/claude-sonnet-5-5"
-      "commandcode/Qwen/Qwen3.8-Flash"
-      "commandcode/Qwen/Qwen3.8-Max-0902"
-      "commandcode/claude-sonnet-5-5"
+      "commandcode/Qwen/Qwen4-Max"
       "commandcode/deepseek/deepseek-v4.1-flash"
-      "commandcode/moonshotai/Kimi-K3"
+      "commandcode/minimax/minimax-m4"
+      "commandcode/moonshotai/Kimi-K3.1-Pro"
       "commandcode/z-ai/glm-5.3-flash"
       "commandcode/zai-org/GLM-5.3"
-      "openai-codex/gpt-6-astra"
       "openai-codex/gpt-6-luna"
-      "openai-codex/gpt-6.1-sol"
+      "openai-codex/gpt-6.1-terra"
+      "openai-codex/gpt-6.2-sol"
+      "openai-codex/gpt-6.3-astra"
     ];
     enableInstallTelemetry = false;
     enableSkillCommands = true;
@@ -64,47 +57,48 @@ let
       renderBashDiffs = true;
       renderMutationTools = true;
     };
-    subagents = {
-      defaultModel = "openai-codex/gpt-6.1-sol";
-      defaultThinking = "medium";
-      modelScope = {
-        enforce = true;
-        allow = [
-          "claude-bridge/*"
-          "commandcode/*"
-          "openai-codex/*"
-        ];
-      };
-      agentOverrides = {
-        scout = {
-          model = "openai-codex/gpt-6-luna";
-          thinking = "low";
-        };
-        researcher = {
-          model = "openai-codex/gpt-6.1-sol";
-          thinking = "high";
-        };
-        delegate = {
-          model = "openai-codex/gpt-6.1-sol";
-          thinking = "medium";
-        };
-        worker = {
-          model = "openai-codex/gpt-6-luna";
-          thinking = "max";
-        };
-        reviewer = {
-          model = "openai-codex/gpt-6-astra";
-          thinking = "xhigh";
-        };
-        oracle = {
-          model = "openai-codex/gpt-6-astra";
-          thinking = "xhigh";
-        };
-      };
-    };
     theme = themeName;
   };
   settingsJson = pkgs.writeText "pi-settings.json" (builtins.toJSON settings);
+
+  subagents = {
+    scout = {
+      tools = "read,grep,find,ls,bash,caller_ping";
+      description = "Inspect the codebase and report relevant files and execution paths. Do not edit files.";
+      model = "openai-codex/gpt-6-luna";
+      thinking = "low";
+    };
+    researcher = {
+      tools = "read,web_enable,web_search,fetch_content,get_search_content,source_check,caller_ping";
+      description = "Research the assigned question, cite sources, and distinguish verified findings from uncertainty. Do not edit files.";
+      model = "openai-codex/gpt-6.2-sol";
+      thinking = "high";
+    };
+    delegate = {
+      tools = "all";
+      description = "Complete a bounded delegated task and report results and validation.";
+      model = "openai-codex/gpt-6.2-sol";
+      thinking = "medium";
+    };
+    worker = {
+      tools = "all";
+      description = "Implement the assigned change, run focused validation, and report changed files and remaining risks.";
+      model = "openai-codex/gpt-6-luna";
+      thinking = "max";
+    };
+    reviewer = {
+      tools = "read,grep,find,ls,caller_ping";
+      description = "Review the assigned changes for concrete defects with source evidence. Do not edit files.";
+      model = "openai-codex/gpt-6.3-astra";
+      thinking = "xhigh";
+    };
+    oracle = {
+      tools = "read,grep,find,ls,bash,caller_ping";
+      description = "Analyze a difficult design or debugging question and recommend an evidence-based approach. Do not edit files.";
+      model = "openai-codex/gpt-6.3-astra";
+      thinking = "xhigh";
+    };
+  };
 
   mcp = { };
 
@@ -127,67 +121,6 @@ let
           supportsLongCacheRetention = false;
         };
         models = [
-          {
-            id = "deepseek-v4-flash-0731:iq3";
-            name = "DeepSeek V4 Flash 0731 IQ3";
-            reasoning = true;
-            thinkingLevelMap = {
-              minimal = null;
-              low = null;
-              medium = null;
-              high = "high";
-              xhigh = null;
-              max = "max";
-            };
-            input = [ "text" ];
-            contextWindow = 131072;
-            maxTokens = 32768;
-            cost = {
-              input = 0;
-              output = 0;
-              cacheRead = 0;
-              cacheWrite = 0;
-            };
-            compat = {
-              thinkingFormat = "chat-template";
-              chatTemplateKwargs = {
-                enable_thinking = {
-                  "$var" = "thinking.enabled";
-                };
-                reasoning_effort = {
-                  "$var" = "thinking.effort";
-                };
-              };
-            };
-          }
-          {
-            id = "deepseek-v4-flash-0731-heretic:iq3";
-            name = "DeepSeek V4 Flash 0731 Heretic v2 IQ3";
-            reasoning = true;
-            thinkingLevelMap = {
-              minimal = null;
-              low = null;
-              medium = null;
-              high = "high";
-              xhigh = null;
-              max = "max";
-            };
-            input = [ "text" ];
-            contextWindow = 131072;
-            maxTokens = 32768;
-            cost = {
-              input = 0;
-              output = 0;
-              cacheRead = 0;
-              cacheWrite = 0;
-            };
-            compat = {
-              thinkingFormat = "chat-template";
-              chatTemplateKwargs.enable_thinking = {
-                "$var" = "thinking.enabled";
-              };
-            };
-          }
           {
             id = "qwen3.8-27b:q8";
             name = "Qwen3.8 27B Q8";
@@ -299,6 +232,126 @@ let
               };
             };
           }
+          {
+            id = "qwen4-35b-a3b:strata-ultra";
+            name = "Qwen4 35B A3B Ultra (Strata)";
+            reasoning = true;
+            thinkingLevelMap = {
+              minimal = "low";
+              medium = "high";
+              xhigh = "xhigh";
+            };
+            input = [
+              "text"
+              "image"
+            ];
+            contextWindow = 262144;
+            maxTokens = 32768;
+            cost = {
+              input = 0;
+              output = 0;
+              cacheRead = 0;
+              cacheWrite = 0;
+            };
+          }
+          {
+            # Served by the Strata engine behind llama-swap (see profiles/ai.nix).
+            id = "qwen3.8-flash-next:ud-iq4-xs";
+            name = "Qwen3.8 Flash Next UD-IQ4_XS (Strata)";
+            reasoning = true;
+            # Strata takes none/low/medium/high; it accepts "minimal" but then does not think.
+            thinkingLevelMap.minimal = "low";
+            input = [
+              "text"
+              "image"
+            ];
+            contextWindow = 262144;
+            maxTokens = 32768;
+            cost = {
+              input = 0;
+              output = 0;
+              cacheRead = 0;
+              cacheWrite = 0;
+            };
+          }
+          {
+            id = "qwen3.8-flash-next:huihui-ud-iq4-xs";
+            name = "Qwen3.8 Flash Next Huihui Abliterated UD-IQ4_XS (Strata)";
+            reasoning = true;
+            thinkingLevelMap.minimal = "low";
+            input = [
+              "text"
+              "image"
+            ];
+            contextWindow = 262144;
+            maxTokens = 32768;
+            cost = {
+              input = 0;
+              output = 0;
+              cacheRead = 0;
+              cacheWrite = 0;
+            };
+          }
+          {
+            id = "nemotron-3.5-bolt-74b-a9b:q4";
+            name = "Nemotron 3.5 Bolt 74B A9B Q4";
+            reasoning = true;
+            # Thinking is on or off only; the lower levels clamp up to high.
+            thinkingLevelMap = {
+              minimal = null;
+              low = null;
+              medium = null;
+            };
+            input = [
+              "text"
+              "image"
+            ];
+            contextWindow = 131072;
+            maxTokens = 32768;
+            cost = {
+              input = 0;
+              output = 0;
+              cacheRead = 0;
+              cacheWrite = 0;
+            };
+          }
+          {
+            id = "nemotron-3.5-bolt-e4b:q8";
+            name = "Nemotron 3.5 Bolt E4B Q8";
+            reasoning = true;
+            # Thinking is on or off only; the lower levels clamp up to high.
+            thinkingLevelMap = {
+              minimal = null;
+              low = null;
+              medium = null;
+            };
+            contextWindow = 65536;
+            cost = {
+              input = 0;
+              output = 0;
+              cacheRead = 0;
+              cacheWrite = 0;
+            };
+          }
+          {
+            id = "muse-glimmer-30b:q8";
+            name = "Muse Glimmer 30B Q8";
+            reasoning = true;
+            # Thinking cannot be switched off: effort "none" still reasons.
+            thinkingLevelMap.off = null;
+            input = [
+              "text"
+              "image"
+            ];
+            contextWindow = 131072;
+            maxTokens = 32768;
+            cost = {
+              input = 0;
+              output = 0;
+              cacheRead = 0;
+              cacheWrite = 0;
+            };
+          }
         ];
       };
     };
@@ -368,37 +421,65 @@ in
     "d %h/.pi/tmp 0700 - - 7d"
   ];
 
-  home.file.".pi/agent/skills" = {
-    source = ../agents/skills;
-    recursive = true;
-  };
-
-  home.file.".pi/agent/extensions" = {
-    source = piExtensions;
-    recursive = true;
-  };
-
-  home.file.".pi/agent/AGENTS.md".source = ../agents/AGENTS.md;
-  home.file.".pi/agent/SYSTEM.md".text = ''
-    You are a coding assistant operating inside Pi.
-
-    ${builtins.readFile ../agents/PRINCIPLES.md}
-    For Pi-specific implementation, read the relevant installed docs and examples
-    under `$PI_PACKAGE_DIR` before changing behavior.
-  '';
-  home.file.".pi/agent/mcp.json".text = builtins.toJSON mcp;
-  home.file.".pi/agent/models.json".text = builtins.toJSON models;
-  home.file.".pi/agent/claude-bridge.json".text = builtins.toJSON {
-    provider = {
-      plan = "max";
-      pathToClaudeCodeExecutable = lib.getExe config.programs.claude-code.package;
+  home.file = {
+    ".pi/agent/skills" = {
+      source = ../agents/skills;
+      recursive = true;
     };
-  };
-  home.file.".pi/agent/themes/${themeName}.json".source = ./themes/${themeName}.json;
 
-  home.file.".pi/agent/extensions/subagent/config.json".text = builtins.toJSON {
-    toolDescriptionMode = "compact";
-  };
+    ".pi/agent/extensions" = {
+      source = piExtensions;
+      recursive = true;
+    };
+
+    ".pi/agent/AGENTS.md".source = ../agents/AGENTS.md;
+    ".pi/agent/SYSTEM.md".text = ''
+      You are a coding assistant operating inside Pi.
+
+      ${builtins.readFile ../agents/PRINCIPLES.md}
+      For Pi-specific implementation, read the relevant installed docs and examples
+      under `$PI_PACKAGE_DIR` before changing behavior.
+
+      Delegate only when the user explicitly authorizes subagents; task complexity
+      alone is not authorization. Use Edxeth's named agents, not Nico's subagent API.
+      Agent files define launch mode and working directory; tool calls cannot override
+      them. Keep JJ workers in separate, explicitly prepared workspaces.
+    '';
+    ".pi/agent/mcp.json".text = builtins.toJSON mcp;
+    ".pi/agent/models.json".text = builtins.toJSON models;
+    ".pi/agent/claude-bridge.json".text = builtins.toJSON {
+      provider = {
+        plan = "max";
+        pathToClaudeCodeExecutable = lib.getExe config.programs.claude-code.package;
+      };
+    };
+    ".pi/agent/themes/${themeName}.json".source = ./themes/${themeName}.json;
+
+  }
+  // lib.mapAttrs' (
+    name: agent:
+    lib.nameValuePair ".pi/agent/agents/${name}.md" {
+      text = ''
+        ---
+        name: ${name}
+        description: ${agent.description}
+        model: ${agent.model}
+        thinking: ${agent.thinking}
+        tools: ${agent.tools}
+        allowed-models: ${lib.concatStringsSep "," settings.enabledModels}
+        mode: background
+        system-prompt: append
+        inherit-append-system: true
+        spawning: false
+        ---
+
+        ${agent.description}
+        Follow the applicable project instructions. Stay within the assigned task.
+        Do not publish, retain memories, or launch further agents. Ask the parent via
+        caller_ping when blocked; report findings and checks to the parent.
+      '';
+    }
+  ) subagents;
 
   xdg.configFile."rpiv-ask-user-question/config.json".text = builtins.toJSON {
     guidance.description = ''

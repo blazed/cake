@@ -74,6 +74,7 @@ in
     };
     extensions = [
       pkgs.github-copilot-cli
+      (pkgs.callPackage ../../packages/gh-stack.nix { })
     ];
   };
 }

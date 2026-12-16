@@ -35,7 +35,8 @@
       };
       lang.docker = {
         enable = true;
-        installDependencies = true;
+        # shortcut-debt: re-enable Hadolint once language-docker builds with the pinned GHC.
+        installDependencies = false;
       };
       lang.dotnet = {
         enable = true;

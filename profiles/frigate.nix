@@ -173,6 +173,25 @@ in
 {
   services.frigate = {
     enable = true;
+    # shortcut-debt: local fix for semantic triggers crashing on a numpy
+    # float32 score (json.dumps) before publishing, which drops their
+    # notifications; unfixed upstream as of v0.18.2. Drop once upstreamed.
+    package = pkgs.frigate.overrideAttrs (
+      final: oa: {
+        patches = (oa.patches or [ ]) ++ [ ../patches/frigate-trigger-score-float.patch ];
+        # The patch forces a source rebuild, and upstream's suite has
+        # wall-clock assertions that fail on loaded CI runners. Hydra already
+        # runs it for the unpatched package.
+        doInstallCheck = false;
+        # nixpkgs builds pythonPath from the unoverridden `frigate` argument,
+        # and the module runs the service from pythonPath, so repoint it.
+        passthru = oa.passthru // {
+          pythonPath =
+            oa.passthru.python3Packages.makePythonPath final.finalPackage.dependencies
+            + ":${final.finalPackage}/${oa.passthru.python.sitePackages}";
+        };
+      }
+    );
     hostname = "localhost";
     vaapiDriver = "radeonsi";
     # The build-sandbox config check runs Frigate's real {FRIGATE_*} env
@@ -190,17 +209,56 @@ in
       # ponytail: CPU detection is enough for one 4 FPS substream; use ONNX/ROCm if measured load warrants it.
       detectors.cpu.type = "cpu";
 
+      # One provider per role. The llamacpp provider probes /props at startup,
+      # which makes llama-swap load the model, so it is only used for resident
+      # models; on-demand chat uses the openai provider.
       genai = {
-        provider = "openai";
-        api_key = "local";
-        model = "camera-vlm";
-        provider_options.context_size = 32768;
+        # Resident EmbeddingGemma 2 for semantic search. llama-swap's versionless
+        # /v/ prefix forwards /v/embeddings as llama.cpp's native /embeddings,
+        # the endpoint and format Frigate uses. The /v/ base also means Frigate's
+        # startup /props probe 404s, so it cannot trigger a model load.
+        embeddings = {
+          provider = "llamacpp";
+          base_url = "http://127.0.0.1:9292/v";
+          model = "embeddinggemma-2:q8";
+          roles = [ "embeddings" ];
+        };
+        # Always-resident VLM for object descriptions and review summaries.
+        # llamacpp (unlike openai) measures the real per-image token cost and
+        # reads the context size from the server, so review summaries budget
+        # frames correctly instead of overflowing the 32k context.
+        default = {
+          provider = "llamacpp";
+          base_url = "http://127.0.0.1:9292";
+          model = "camera-vlm";
+          roles = [ "descriptions" ];
+        };
+        # Tool-calling chat; loads on demand (~1 min, within Frigate's 120 s timeout).
+        chat = {
+          provider = "openai";
+          api_key = "local";
+          model = "nemotron-3.5-bolt-74b-a9b:q4";
+          roles = [ "chat" ];
+          provider_options.context_size = 131072;
+        };
+      };
+      # Web push to devices registered via https://frigate.tailef5cf.ts.net
+      # (authenticated nginx; register under Settings > Notifications).
+      notifications = {
+        enabled = true;
+        # VAPID contact sent to the browser push services.
+        email = "blazed@darkstar.se";
+        cooldown = 60;
       };
       face_recognition = {
         enabled = true;
         model_size = "large";
       };
-      semantic_search.enabled = true;
+      # Switching embedding backends requires a reindex (Enrichments settings).
+      semantic_search = {
+        enabled = true;
+        model = "embeddings";
+      };
 
       objects = {
         track = [ "person" ];
@@ -255,9 +313,31 @@ in
           user = "{FRIGATE_E1_USER}";
           password = "{FRIGATE_E1_PASSWORD}";
         };
+        # Match person descriptions (from camera-vlm) against these phrases.
+        # Thresholds are z-score similarities against Frigate's running stats,
+        # not raw cosine. No sub_label action: scene-journal treats a null
+        # sub_label as an unrecognized face.
+        semantic_search.triggers = {
+          unusual_activity = {
+            friendly_name = "Unusual activity";
+            type = "description";
+            data = "A person searching through belongings, opening drawers or acting suspiciously.";
+            threshold = 0.8;
+            actions = [ "notification" ];
+          };
+          night_person = {
+            friendly_name = "Person at night";
+            type = "description";
+            data = "A person moving around in a dark room at night.";
+            threshold = 0.8;
+            actions = [ "notification" ];
+          };
+        };
         review.alerts.required_zones = [ "doorway" ];
         zones.doorway = {
-          coordinates = "0.369,0.103,0.445,0.111,0.452,0.466,0.38,0.498";
+          # Zones test the bounding box's bottom centre (feet), so cover the
+          # floor just inside the doorway, not only the opening above it.
+          coordinates = "0.369,0.103,0.445,0.111,0.452,0.466,0.47,0.6,0.395,0.6,0.38,0.498";
           loitering_time = 0;
           friendly_name = "Doorway";
         };

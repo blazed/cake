@@ -40,6 +40,19 @@ jj file show -r '<headRefName>@origin' <path>
 
 Do not use `gh pr checkout`; it moves Git's HEAD behind JJ. If the user wants to run the code, use `jj new '<headRefName>@origin'` and return with `jj edit` afterwards. For cross-repository PRs, review from `gh pr diff` and `gh pr view` only.
 
+### Stacked PRs
+
+Check whether the PR belongs to a stack using the GitHub PR page or stack metadata.
+Identify its actual base branch, the stack's trunk, and the lower layers it depends
+on. Review this layer's incremental `gh pr diff`, not the cumulative diff against
+`main`. Read lower layers as context and distinguish defects introduced here from
+issues inherited from dependencies. Do not silently expand a single-PR review
+into reviews or approvals of the whole stack.
+
+Use JJ for fetching and local inspection as above; do not use `gh stack` checkout,
+rebase, or sync commands. A review approval is not authorization to merge the PR
+or any lower layers.
+
 ## Step 3: Analyze the changes
 
 **High-level summary**
@@ -80,6 +93,11 @@ Then propose a verdict: `APPROVE`, `COMMENT`, or `REQUEST_CHANGES`, with a 1–2
 **Stop here and wait for the user.** They may edit, drop, or add comments, or change the verdict.
 
 ## Step 6: Post the review (only after approval)
+
+Before posting, fetch `headRefOid` and `baseRefName` again and compare them with
+the reviewed values. If either changed (for example after a stack rebase or a
+lower-layer merge), refresh the diff and comment anchors and obtain approval of
+any revised review. Do not post stale findings against the old head.
 
 Post everything as **one** review. Write the payload to a temporary file:
 

@@ -14,14 +14,20 @@ jobs:
       with:
         extra-conf: |
           accept-flake-config = true
+          # nix-update also invokes upstream Nix, which cannot read lazy trees.
+          lazy-trees = false
     - name: Run the Magic Nix Cache
       uses: DeterminateSystems/magic-nix-cache-action@v15
-    - run: |
+    - name: Update flake inputs
+      id: flake
+      run: |
         nix shell nixpkgs#git -c git config user.name 'Boberg'
         nix shell nixpkgs#git -c git config user.email '1823919+blazed@users.noreply.github.com'
-        nix flake update
-        nix shell nixpkgs#git -c git commit -am "chore(flake): update inputs"
+        nix shell nixpkgs#jq -c bash scripts/update-flake.sh
+        nix shell nixpkgs#git -c git add flake.lock
+        nix shell nixpkgs#git -c git diff --cached --quiet || nix shell nixpkgs#git -c git commit -m "chore(flake): update inputs"
     - name: Update llama-swap and llama.cpp
+      id: ai
       run: |
         nix shell nixpkgs#curl nixpkgs#jq nixpkgs#git nixpkgs#nix-update -c bash scripts/update-ai.sh
         nix shell nixpkgs#git -c git add packages
@@ -39,7 +45,9 @@ jobs:
         branch: package-auto-updates
         delete-branch: true
         title: 'chore: update packages'
-        body: ''
+        body: >-
+          ${{ steps.flake.outputs.held && format('Held-back inputs - `{0}`', steps.flake.outputs.held) || '' }}
+          ${{ steps.ai.outputs.held && format('Held-back AI packages - `{0}`', steps.ai.outputs.held) || '' }}
         labels: |
           packages
         assignees: blazed
@@ -51,3 +59,19 @@ jobs:
         token: ${{ secrets.GH_ACCESS_TOKEN }}
         pull-request-number: ${{ steps.cpr.outputs.pull-request-number }}
         merge-method: rebase
+
+    # The PR above still lands the updates that verify. Fail the run so the
+    # held-back ones are noticed instead of going stale silently.
+    - name: Report held-back updates
+      if: steps.flake.outputs.held != '' || steps.ai.outputs.held != ''
+      env:
+        HELD_INPUTS: ${{ steps.flake.outputs.held }}
+        HELD_AI: ${{ steps.ai.outputs.held }}
+      run: |
+        if [[ -n "$HELD_INPUTS" ]]; then
+          echo "::error::Held-back inputs: $HELD_INPUTS"
+        fi
+        if [[ -n "$HELD_AI" ]]; then
+          echo "::error::Held-back AI packages: $HELD_AI"
+        fi
+        exit 1

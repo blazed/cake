@@ -58,7 +58,12 @@ in
   ];
 
   programs.niri = {
-    package = inputs.niri.packages.${pkgs.system}.niri-unstable;
+    package = (pkgs.extend (_final: prev: {
+      # shortcut-debt: drop this compatibility recipe when niri-flake supports current libdisplay-info.
+      libdisplay-info_0_2 = prev.callPackage
+        "${inputs.niri.inputs.nixpkgs}/pkgs/by-name/li/libdisplay-info/0.2.nix"
+        { };
+    })).niri-unstable;
     enable = true;
 
     config = kdl.serialize.nodes (settings.render config.programs.niri.settings) + ''
