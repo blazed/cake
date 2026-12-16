@@ -93,10 +93,6 @@ in
     package = claudeWrapped;
     context = builtins.readFile ../agents/AGENTS.md + "\n" + builtins.readFile ../agents/PRINCIPLES.md;
     skills = ../agents/skills;
-    mcpServers.trakkt = {
-      type = "http";
-      url = "https://trakkt.exsules.dev/mcp";
-    };
     plugins = {
       frontend-design = "${officialPlugins}/plugins/frontend-design";
       playwright = "${officialPlugins}/external_plugins/playwright";
