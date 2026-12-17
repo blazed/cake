@@ -13,6 +13,7 @@ in
       default = {
         extensions.packages = with pkgs.nur.repos.rycee.firefox-addons; [
           consent-o-matic
+          darkreader
           duckduckgo-privacy-essentials
           privacy-badger
           proton-pass

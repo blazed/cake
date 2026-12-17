@@ -77,8 +77,9 @@ in
   # DMS can start while Home Manager is still linking settings.json; create the
   # completion marker first so its welcome wizard never opens during login.
   home.activation.disableDmsWelcome = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    run install -D -m0644 /dev/null "${config.home.homeDirectory}/.config/DankMaterialShell/.firstlaunch"
+    run install -D -m0644 /dev/null "${config.home.homeDirectory}/.config/dms/.firstlaunch"
   '';
+
   programs.dank-material-shell = {
     enable = true;
     package = dmsPackage;
