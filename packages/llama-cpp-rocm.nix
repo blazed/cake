@@ -10,12 +10,12 @@
   rocmGpuTargets = [ "gfx1151" ];
 }).overrideAttrs
   (oa: rec {
-    version = "13385";
+    version = "13435";
     src = fetchFromGitHub {
       owner = "ggml-org";
       repo = "llama.cpp";
       tag = "b${version}";
-      hash = "sha256-lUgo82UBoVmJdum8OGZXdqZDQ+vVr3Cif7kZHQcW9hk=";
+      hash = "sha256-8w2EMKa++30HuoaiePrWBzhqKxRfcF6M4FCRl8BDyRc=";
       leaveDotGit = true;
       postFetch = ''
         git -C "$out" rev-parse --short HEAD > $out/COMMIT
