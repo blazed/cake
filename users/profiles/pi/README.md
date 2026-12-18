@@ -35,6 +35,30 @@ not test Pi's project trust or MCP transport. Banks are context separation, not
 access-control boundaries; tailnet clients permitted to access the API can
 access other banks too.
 
+## Host Pi workers
+
+Run `pi-memory-init` once in the default checkout. Start workers as usual from
+that checkout or a sibling JJ workspace:
+
+```nu
+agent-ws new pi my-investigation
+```
+
+For both new and existing workspaces, `agent-ws` checks for the default
+checkout's private, Git-ignored `.pi/mcp.json`. In a trusted Pi session it
+registers the same bank **in memory**, exposing only `recall` and `reflect`.
+No worker configuration files are written. Headers, other servers and the
+coordinator's prompt are not copied. Use `/mcp` inside the worker to inspect
+this session-only registration; `pi mcp list` only sees file-based servers.
+If the worker or user already defines `hindsight`, the extension blocks its
+tool calls rather than silently using a different bank. Resolve the conflict
+before relaunching. Ordinary Pi, other agents and jailed launches are unchanged.
+
+Workers report candidate lessons to the coordinator, who retains them only
+with explicit approval. The Pi tool restriction is **not** API authorization:
+a host worker with shell and tailnet access can still contact the API directly.
+Use trusted workers only.
+
 ## Validation
 
 Offline regression tests use temporary colocated JJ repositories and a local
@@ -43,5 +67,6 @@ mock HTTP server; they never contact Hindsight:
 ```nu
 python3 users/profiles/pi/memory-init-test.py
 nu --no-config-file --ide-check 100 users/profiles/pi/memory-init.nu
+nix build --no-write-lock-file --no-link path:.#checks.x86_64-linux.pi-extensions
 statix check .
 ```
