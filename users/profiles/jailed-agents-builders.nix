@@ -217,6 +217,14 @@ let
                     jj workspace add --name "$name" "$ws"
                   fi
                   cd "$ws" || exit 1
+                  ${pkgs.lib.optionalString (mode == "host") ''
+                    # Only inherit private, ignored configuration from this JJ repository.
+                    if [[ "$agent" == pi && -f "$mr/.pi/mcp.json" && ! -L "$mr/.pi" && ! -L "$mr/.pi/mcp.json" ]] &&
+                       [[ "$(mainroot)" == "$mr" ]] &&
+                       ${pkgs.lib.getExe pkgs.git} -C "$mr" check-ignore -q .pi/mcp.json; then
+                      set -- --extension ${./pi/workspace-memory.ts} --workspace-memory-root "$mr" "$@"
+                    fi
+                  ''}
                   if [ -f .envrc ]; then
                     direnv allow . || true
                     exec direnv exec "$PWD" "$bin" "$@"

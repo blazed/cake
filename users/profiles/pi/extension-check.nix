@@ -15,6 +15,7 @@ let
         mkdir -p "$work"/node_modules/@earendil-works
         cp -r ${./extensions} "$work/extensions"
         cp -r ${./extension-tests} "$work/extension-tests"
+        cp ${./workspace-memory.ts} "$work/workspace-memory.ts"
         chmod -R u+w "$work"
 
         test -d ${piPackageDir}/node_modules/@earendil-works/pi-agent-core
