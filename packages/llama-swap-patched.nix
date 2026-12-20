@@ -6,12 +6,12 @@
 }:
 llama-swap.overrideAttrs (
   finalAttrs: oa: rec {
-    version = "284";
+    version = "285";
     src = fetchFromGitHub {
       owner = "mostlygeek";
       repo = "llama-swap";
       tag = "v${version}";
-      hash = "sha256-G8dJ2RCFD6XBt4XF2f6VoQlP1OLKpJ2ZcMmNAIXrk10=";
+      hash = "sha256-N05gJsM6tBAiuPr2WEX3BW8fLOPBJi7Gcvmn7c6oR4M=";
       leaveDotGit = true;
       postFetch = ''
         cd "$out"
@@ -45,7 +45,7 @@ llama-swap.overrideAttrs (
         pname = "llama-swap-ui";
         inherit version src;
         sourceRoot = "${src.name}/ui";
-        npmDepsHash = "sha256-rns1JU3YdoT9sXIqEXIYQ9pE6j4jba2Ba+WJIyVmRe4=";
+        npmDepsHash = "sha256-0D8njxxPXK+sa+cJfEMHQ9UrF6coflHYIlMZpQ5nudI=";
         postPatch = ''
           substituteInPlace vite.config.ts \
             --replace-fail "../internal/server/ui_dist" "${placeholder "out"}/ui_dist"
