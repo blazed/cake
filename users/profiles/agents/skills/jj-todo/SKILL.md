@@ -88,6 +88,12 @@ If implementation must differ from the specification, record a `## Post-Implemen
 
 ### 5. Validate and Complete
 
+For delegated implementation, default to `wip → review → done`. After successful
+validation the worker marks `review` via preview/apply, reports the resulting
+commit ID and checks, then stops. The coordinator owns independent review and
+completion. For fixes, resume the original worker for `review → wip → review`.
+See [reviewing an idle workspace](references/parallel-agents.md#5-review-the-idle-workspace).
+
 Before marking a task `done`:
 
 - Every requirement is implemented.
@@ -96,7 +102,8 @@ Before marking a task `done`:
 - No known issue remains and no workaround is being deferred.
 - The revision contains the intended files and no unrelated changes.
 
-Then:
+For a delegated task, set `rev` to its full change ID in each call below, not
+the coordinator’s `@`. Verify the preview matches the reviewed commit.
 
 1. Run `action: "next"` to review the current specification. Children remain blocked while the current task is not `done`.
 2. Preview `action: "update"`, `flag: "done"` and retain its `previewToken`.
