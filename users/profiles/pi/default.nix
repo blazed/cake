@@ -88,7 +88,7 @@ let
     };
     reviewer = {
       tools = "read,grep,find,ls,caller_ping";
-      description = "Review the assigned changes for concrete defects with source evidence. Do not edit files.";
+      description = "Review changes for concrete defects with source evidence. For worker reviews use absolute paths in the assigned workspace, not your checkout. Do not edit files.";
       model = "openai-codex/gpt-6.3-astra";
       thinking = "high";
       allowedModels = [ "claude-bridge/claude-opus-5-5:high" ];
@@ -445,9 +445,10 @@ in
       when it saves time or context, or brings useful independent judgment:
       - scout: map unfamiliar code or trace an independent execution path.
       - researcher: check external documentation and sources.
-      - reviewer: independently review substantial or high-risk changes. Default to
-        Astra high unless the user requests Opus 5.5 high or both. For both, launch
-        two reviewer children in parallel with the same scope, one per model.
+      - reviewer: independently review delegated implementation by default, plus
+        substantial or high-risk changes. Use Astra high unless the user requests
+        Opus 5.5 high or both. For both, launch two reviewers in parallel with
+        the same scope, one per model.
         Verify and consolidate their findings.
       - oracle: challenge a difficult design decision or investigate a stubborn bug.
 
@@ -455,6 +456,11 @@ in
       objective, scope, constraints, relevant files, and acceptance criteria.
       Reviewers have no shell. Supply relevant diff hunks and revision context,
       redacting secrets. Ask for concise findings with source locations.
+      For delegated JJ work, keep the worker idle and give reviewers its verified
+      absolute workspace path, pinned commit and diff, task criteria, and checks.
+      Recheck the commit before accepting findings. Return confirmed issues to the
+      original worker for fixes and fresh review. Integrate only reviewed, validated
+      work. Follow the jj-todo workflow; reviewers need no separate workspace.
       Continue independent work rather than duplicating the investigation.
       Verify claims and resolve disagreements against the source, not by vote.
       The coordinator owns integration, final validation, and communication.

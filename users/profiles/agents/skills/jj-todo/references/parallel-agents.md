@@ -86,13 +86,13 @@ a human `title`, an `agent` definition name, and a self-contained `task`:
       "name": "feature-a-worker",
       "title": "Implement feature A task",
       "agent": "feature-a-worker",
-      "task": "Implement JJ task <change-id>. Read its full description, confirm this workspace edits that revision, mark it wip, satisfy every acceptance criterion, validate, and report changed files and checks. Do not publish or launch more agents. Use caller_ping if blocked."
+      "task": "Implement JJ task <change-id>. Read its full description, confirm this workspace edits that revision, mark it wip, satisfy every acceptance criterion, validate, then on success mark review, report the resulting full commit ID, changed files and checks, and stop. Do not publish or launch more agents. Use caller_ping if blocked."
     },
     {
       "name": "feature-b-worker",
       "title": "Implement feature B task",
       "agent": "feature-b-worker",
-      "task": "Confirm your workspace root and that @ is <other-change-id>. Read the specification, mark it wip, implement, validate and report changed files and checks. Do not publish or launch more agents. Use caller_ping if blocked."
+      "task": "Confirm your workspace root and that @ is <other-change-id>. Read the specification, mark it wip, implement and validate. On success mark review, report the resulting full commit ID, changed files and checks, and stop. Do not publish or launch more agents. Use caller_ping if blocked."
     }
   ]
 }
@@ -129,7 +129,39 @@ jj --ignore-working-copy log -r 'description(substring:"[task:")'
 
 Use `fresh: false` for `jj_todo` list and check actions. Treat a child's claim of completion as a report, not proof; inspect its revision and validation output.
 
-## 5. Integrate and Clean Up
+## 5. Review the Idle Workspace
+
+Wait for the worker to stop at `[task:review]`. As coordinator, verify the
+workspace root, task change ID and flag. With exclusive access, snapshot the
+worker workspace and compare the full commit ID with the worker's report.
+Use the ID **after** the flag change, not the stable change ID, to pin the diff:
+
+```nu
+jj -R $ws.path log -G -r @ -T 'change_id ++ " " ++ description.first_line()'
+let reviewed = (jj -R $ws.path log -G -r @ -T commit_id)
+let pinned = ('commit_id(' + $reviewed + ')')
+jj --ignore-working-copy diff -r $pinned
+```
+
+Keep the workspace idle. Give the independent reviewer the verified absolute
+path, commit ID, redacted diff, specification, acceptance criteria and checks.
+Use absolute paths under that root for in-scope file reads, not the coordinator
+checkout. No extra workspace, shell, snapshots or edits. Request missing context
+rather than inspecting secrets. For an explicitly requested dual review, send
+the same brief to both reviewers in parallel.
+
+After all reviewers finish, verify findings against source and rerun the
+commit ID query with a fresh snapshot before acting. If the ID differs, the
+review is stale: investigate, revalidate and review the new commit. If fixes
+are needed, resume the original worker within the approved scope to mark `wip`,
+fix, validate and return to `review`. Repeat with a fresh pin.
+
+Only after review and validation pass, preview `done` with `rev` set to the
+full task change ID. Require `resolvedRevision.commitId` to equal `$reviewed`
+before applying. The flag change itself rewrites the commit: verify only the
+flag changed and use the returned revision for subsequent checks.
+
+## 6. Integrate and Clean Up
 
 After every worker has settled:
 
