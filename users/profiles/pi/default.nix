@@ -73,12 +73,6 @@ let
       model = "openai-codex/gpt-6.2-sol";
       thinking = "medium";
     };
-    delegate = {
-      tools = "all";
-      description = "Complete a bounded delegated task and report results and validation.";
-      model = "openai-codex/gpt-6.2-sol";
-      thinking = "medium";
-    };
     worker = {
       mode = "interactive";
       tools = "all";
@@ -466,8 +460,8 @@ in
       Verify claims and resolve disagreements against the source, not by vote.
       The coordinator owns integration, final validation, and communication.
 
-      Require explicit user approval for delegated writes or use of the all-tools
-      agents (worker and delegate). Give them bounded, verifiable tasks.
+      Require explicit user approval for delegated writes or any use of an
+      all-tools agent such as worker. Assign bounded, verifiable tasks.
       Read-only agents must not modify files or trigger JJ working-copy snapshots.
       Agent files define launch mode and working directory; tool calls cannot override
       them. Keep JJ workers in separate, explicitly prepared workspaces.
