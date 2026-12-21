@@ -124,7 +124,8 @@ Use `untested`, `review`, `blocked`, or `standby` instead of `done` whenever the
 - Implement tasks sequentially in a shared workspace.
 - Agents may inspect the same workspace concurrently without approval. Readers must not write or snapshot `@`. For JJ inspection, use `--ignore-working-copy` or `fresh: false`; these omit unsnapshotted edits, so read files directly for current content.
 - Only one agent may write or snapshot a workspace at a time. If a background agent owns a task there, the parent must wait for it to finish before mutating that workspace.
-- Parallel implementation requires separate JJ workspaces and explicit user approval; see [parallel agents](references/parallel-agents.md) (Pi only). Without a per-worker working directory, implement tasks sequentially.
+- For an approved Pi worker, the coordinator prepares a separate workspace with `agent-ws prepare` and verifies the task and launch directory before delegation. See [isolated workers](references/parallel-agents.md), including for a single worker.
+- Parallel implementation requires explicit approval and one workspace per writer. Without per-worker working directories, implement sequentially.
 
 ## Stop and Report
 

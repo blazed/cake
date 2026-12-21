@@ -7,6 +7,7 @@
     in
     {
       checks = pkgs.lib.optionalAttrs (system == "x86_64-linux") {
+        agent-ws = pkgs.callPackage ../tests/agent-ws.nix { inherit inputs; };
         router = pkgs.callPackage ../tests/router.nix { inherit inputs; };
         btrfs-on-luks = pkgs.callPackage ../tests/btrfs-on-luks.nix { };
         jail-leak-audit = pkgs.callPackage ../tests/jail-leak-audit.nix { inherit inputs; };

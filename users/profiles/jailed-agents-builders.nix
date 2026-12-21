@@ -199,6 +199,34 @@ let
               sub="''${1:-}"
               if [ "$#" -gt 0 ]; then shift; fi
               case "$sub" in
+                ${pkgs.lib.optionalString (mode == "host") ''
+                  prepare)
+                    if [[ $# != 3 || "$2" != --revision || -z "$3" ]]; then
+                      echo "usage: ${name} prepare <feature> --revision <parent>" >&2
+                      exit 2
+                    fi
+                    name=$1
+                    if [[ ! "$name" =~ ^[a-z][a-z0-9-]*$ || "$name" == default ]]; then
+                      echo "expected a lowercase workspace name (letters, digits and hyphens; not default)" >&2
+                      exit 2
+                    fi
+                    mr=$(mainroot) || { echo "not inside a jj repo" >&2; exit 1; }
+                    ws="$mr-$name"
+                    if [[ -e "$ws" || -L "$ws" ]]; then
+                      echo "refusing to reuse workspace path: $ws" >&2
+                      exit 1
+                    fi
+                    parent=$(jj log --no-graph -r "$3" -T 'commit_id ++ "\n"')
+                    if [[ -z "$parent" || "$parent" == *$'\n'* ]]; then
+                      echo "--revision must resolve to exactly one parent" >&2
+                      exit 2
+                    fi
+                    jj workspace add --name "$name" -r "commit_id($parent)" "$ws" >&2
+                    change=$(jj -R "$ws" --ignore-working-copy log -r @ -G -T change_id)
+                    ${pkgs.lib.getExe pkgs.jq} -n --arg name "$name" --arg path "$ws" \
+                      --arg parent "$parent" --arg changeId "$change" '{name: $name, path: $path, parent: $parent, changeId: $changeId}'
+                    ;;
+                ''}
                 new)
                   if [ "$#" -lt 2 ]; then
                     echo "usage: ${name} new <${agentNames}> <feature> [agent args...]" >&2
@@ -295,7 +323,12 @@ let
                   done
                   ;;
                 *)
-                  echo "usage: ${name} <new|rm|ls> ..." >&2
+                  echo "usage: ${name} <${
+                    pkgs.lib.optionalString (mode == "host") "prepare|"
+                  }new|rm|ls> ..." >&2
+                  ${pkgs.lib.optionalString (mode == "host") ''
+                    echo "  prepare <feature> --revision <parent>      create a fresh workspace and print JSON" >&2
+                  ''}
                   echo "  new <${agentNames}> <feature> [args...]  create/enter a ${mode} agent workspace" >&2
                   echo "  rm  <feature> [--force]                    forget the workspace and remove its dir" >&2
                   echo "  ls                                         list workspaces and their dirs" >&2
