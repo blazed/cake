@@ -59,6 +59,19 @@ with explicit approval. The Pi tool restriction is **not** API authorization:
 a host worker with shell and tailnet access can still contact the API directly.
 Use trusted workers only.
 
+### Prepare without launching
+
+For an approved Edxeth worker, the coordinator can create a fresh sibling
+workspace without starting an agent, authorizing `.envrc`, or inheriting memory:
+
+```nu
+agent-ws prepare auth-refactor --revision @ | from json
+```
+
+The revision is the **parent** of the new working copy. The command refuses
+existing destinations. Follow the [JJ worker workflow](../agents/skills/jj-todo/references/parallel-agents.md)
+to select a task and route the worker to the returned `path`.
+
 ## Validation
 
 Offline regression tests use temporary colocated JJ repositories and a local

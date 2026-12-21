@@ -1,4 +1,4 @@
-# Parallel Implementation with JJ Workspaces
+# Isolated Pi Workers with JJ Workspaces
 
 Read-only reviews do not need this workflow or separate workspaces. Supply the
 same diff to each reviewer. For concurrent inspection follow `jj-core`'s
@@ -6,19 +6,13 @@ snapshot-free rules. The approval and isolation below apply to writers.
 
 > **Pi only.** Each Edxeth agent definition must set its own workspace `cwd`; the `subagent` tool cannot override it. Other agents' Git worktree isolation is not a substitute for JJ workspaces.
 
-> **Experimental:** use this workflow only after the user explicitly approves parallel execution and the additional workspace cleanup.
+Get explicit approval for delegated writes, parallel execution if applicable,
+and cleanup. The coordinator prepares each workspace **before** launching its
+worker. Never start a worker in the coordinator checkout and ask it to relocate.
 
-## When Parallelism Is Justified
-
-Use isolated workspaces only when:
-
-- At least three tasks are genuinely independent.
-- Workers will not modify the same files or generated artifacts.
-- The time saved exceeds workspace and review overhead.
-- Each task has a complete `[task:todo]` specification.
-- The user accepts the conflict and cleanup risks.
-
-Otherwise, keep one workspace and implement tasks sequentially.
+Use the same preparation for one worker. Run multiple workers only when the
+approved tasks are independent, their edits and generated artifacts do not
+overlap, and parallelism is worth the workspace and integration overhead.
 
 ## Why Isolation Is Mandatory
 
@@ -34,17 +28,27 @@ Verify that every worker task is `todo`, has only completed task ancestors, and 
 
 ## 2. Create Named Workspaces
 
-Create sibling directories, never subdirectories of the main working tree:
+From the coordinator checkout, prepare each task sequentially. Set `$task` to
+its full, ready change ID. Confirm no other workspace is editing it. On hosts
+with `agent-ws`, use the prepare-only command, **not** `agent-ws new pi`:
 
 ```nu
-jj workspace add /absolute/path/workspace-feature-a --name feature-a
-jj workspace add /absolute/path/workspace-feature-b --name feature-b
-jj workspace add /absolute/path/workspace-feature-c --name feature-c
-jj workspace list
+let ws = (agent-ws prepare feature-a --revision $task | from json)
+jj -R $ws.path edit $task
+jj -R $ws.path workspace root
+jj -R $ws.path log -G -r @ -T change_id
 ```
 
-Record each workspace name and task change ID. Verify its absolute path with `jj root` inside the workspace; list output depends on the configured template. In each workspace, run `jj edit <task-id>` before starting its worker.
+`--revision` selects the **parent** of a fresh working copy, not the revision
+to edit. The JSON reports `name`, absolute `path`, `parent` (commit ID), and
+`changeId` (initial child). The explicit `edit` selects the pre-created task.
+Verify the printed root and change ID match `$ws.path` and `$task`; stop on
+any error or mismatch. Never reuse an existing directory on failure. Without
+`agent-ws`, use `jj workspace add --name feature-a -r $task <absolute-sibling-path>`
+and perform the same edit and checks there.
 
+Preparation does not launch Pi, enable direnv or inject host memory settings.
+Do not automatically trust `.envrc` or project-local Pi configuration.
 Before spawning, review each workspace's project instructions. Edxeth's background
 children use `--no-approve`; do not bypass this with `flags`. Trust-gated project
 settings and extensions may be omitted. Stop if the task depends on resources the
@@ -55,16 +59,21 @@ child cannot load.
 Create a uniquely named agent file in the parent's `.pi/agents/` directory for
 each worker. Copy the configured global `worker.md` definition so its model
 allowlist, instructions, and lifecycle settings are preserved; change its
-`name` and add an absolute `cwd`:
+`name` and set `cwd` to the verified absolute path (example below):
 
 ```yaml
 name: feature-a-worker
-cwd: /absolute/path/workspace-feature-a
+cwd: /absolute/path/project-feature-a
 ```
 
-Never overwrite the Home Manager-managed global definition. Do not add these
-temporary routing files to an implementation task. If making them would contaminate
-the coordinating revision, use sequential execution instead.
+Use only a trusted, ignored project path, never a symlink or an existing file.
+Do not overwrite global definitions or commit temporary routing files. If the
+path is not ignored, stop and ask before adding a local exclusion.
+
+Edxeth reads definitions again at launch, but the roster shown to Pi refreshes
+on session start or `/reload`. If the new names are not listed, ask the user to
+`/reload` after preparing all definitions. Confirm each exact name before launch;
+never substitute the global `worker` (it inherits the coordinator's directory).
 
 Launch the named definitions with `subagent`. For multiple workers, use its
 `children` array. Every child needs a machine `name` (lower-kebab, 2–4 words),
@@ -83,7 +92,7 @@ a human `title`, an `agent` definition name, and a self-contained `task`:
       "name": "feature-b-worker",
       "title": "Implement feature B task",
       "agent": "feature-b-worker",
-      "task": "Implement JJ task <other-change-id> in your configured workspace, following the same task-state and validation protocol. Do not publish or launch more agents. Use caller_ping if blocked."
+      "task": "Confirm your workspace root and that @ is <other-change-id>. Read the specification, mark it wip, implement, validate and report changed files and checks. Do not publish or launch more agents. Use caller_ping if blocked."
     }
   ]
 }
@@ -126,9 +135,13 @@ After every worker has settled:
 
 1. Verify each task revision contains only its intended changes.
 2. Confirm flags and validation; correct status only with the normal dry-run workflow.
-3. Inspect the multi-parent integration revision for conflicts.
+3. Inspect the integration revision for conflicts if merging parallel tasks.
 4. Resolve conflicts in the integration task, not by rewriting completed worker tasks without review.
-5. Forget workspaces only after their revisions are safely visible from the main repository.
+5. With approval, remove only the temporary routing files you created once no resume is needed. Verify each workspace and preserve all work, including ignored files, before cleanup.
+
+For approved removal, `agent-ws rm feature-a` both forgets the workspace and
+deletes its directory. Never force it past a refusal. To forget registration
+**without deleting files**, use the following instead:
 
 ```nu
 jj workspace forget feature-a feature-b feature-c
