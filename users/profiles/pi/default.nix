@@ -19,8 +19,7 @@ let
     "npm:pi-claude-bridge@0.13.3"
     "npm:pi-commandcode-provider@0.8.11"
     "npm:pi-quiet-tools@0.2.0"
-    # Edxeth v2.9.2; the npm package named pi-subagents belongs to Nico.
-    "git:github.com/edxeth/pi-subagents@cf6dbf41c17986f3882e6804a68e8fb8282d25e6"
+    (toString (import ./subagents.nix { inherit pkgs; }))
     "npm:pi-web-access@0.49.0"
   ];
 
