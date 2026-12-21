@@ -341,3 +341,65 @@ test("working timer ignores RPC mode", () => {
   assert.equal(intervals, 0);
   assert.equal(messages, 0);
 });
+
+test("title tracks live subagents independently of coordinator timing", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const key = Symbol.for("pi-subagents/running-subagent-count");
+  let count = 0;
+  Reflect.set(globalThis, key, () => count);
+  t.after(() => { Reflect.deleteProperty(globalThis, key); });
+
+  const titles: string[] = [];
+  const messages: Array<string | undefined> = [];
+  const handlers = new Map<string, () => void>();
+  const ctx = {
+    mode: "tui",
+    ui: {
+      setTitle: (title: string) => titles.push(title),
+      setWorkingMessage: (message?: string) => messages.push(message),
+      setWidget() {},
+    },
+  };
+  createWorkingTimerExtension()({
+    on: (name: string, handler: (event: unknown, ctx: unknown) => void) =>
+      handlers.set(name, () => handler({}, ctx)),
+    getSessionName: () => "test",
+  } as never);
+
+  handlers.get("session_start")!();
+  handlers.get("agent_start")!();
+  count = 2;
+  t.mock.timers.tick(80);
+  assert.match(titles.at(-1)!, /\[2 agents\]$/);
+  handlers.get("agent_settled")!();
+  assert.equal(messages.at(-1), undefined);
+  const before = titles.at(-1);
+  t.mock.timers.tick(80);
+  assert.notEqual(titles.at(-1), before);
+  count = 1;
+  t.mock.timers.tick(80);
+  assert.match(titles.at(-1)!, /\[1 agent\]$/);
+
+  handlers.get("agent_start")!();
+  count = 0;
+  t.mock.timers.tick(80);
+  assert.match(titles.at(-1)!, /^\p{Script=Braille} π - test - /u);
+  handlers.get("agent_settled")!();
+  const idle = titles.at(-1);
+  assert.match(idle!, /^π - test - /);
+
+  count = 1; // Resume from the overlay while the coordinator is idle.
+  t.mock.timers.tick(1000);
+  assert.match(titles.at(-1)!, /\[1 agent\]$/);
+  assert.equal(messages.at(-1), undefined);
+  count = 0;
+  t.mock.timers.tick(80);
+  assert.equal(titles.at(-1), idle);
+  count = 1;
+  t.mock.timers.tick(1000);
+  handlers.get("session_shutdown")!();
+  assert.equal(titles.at(-1), idle);
+  const writes = titles.length;
+  t.mock.timers.tick(2000);
+  assert.equal(titles.length, writes);
+});
