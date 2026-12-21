@@ -13,17 +13,14 @@ let
   mergeJson = import ../agents/merge-json.nix { inherit pkgs lib; };
 
   thirdPartyPackages = [
+    "git:github.com/edxeth/pi-context@e689edc90a3a45015900352479ea1cf23720c5bc"
     "npm:@juicesharp/rpiv-ask-user-question@2.16.0"
     "npm:@vanillagreen/pi-tool-renderer@2.0.16"
     "npm:pi-blackhole@0.6.0"
     "npm:pi-claude-bridge@0.13.3"
     "npm:pi-commandcode-provider@0.8.11"
-    "npm:pi-quiet-tools@0.2.0"
-    (toString (import ./subagents.nix { inherit pkgs; }))
     "npm:pi-web-access@0.49.0"
-
-    "git:github.com/edxeth/pi-context@e689edc90a3a45015900352479ea1cf23720c5bc"
-
+    (toString (import ./subagents.nix { inherit pkgs; }))
   ];
 
   themeName = "catppuccin-frappe";
