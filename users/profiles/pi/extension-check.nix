@@ -1,6 +1,16 @@
 { pkgs, piNode }:
 let
   piPackageDir = "${piNode}/lib/node_modules/@earendil-works/pi-coding-agent";
+  subagents = import ./subagents.nix { inherit pkgs; };
+  wezterm = pkgs.writeShellScriptBin "wezterm" ''
+    case "$2" in
+      spawn|split-pane)
+        [[ "''${*: -4}" == "-- ${pkgs.bash}/bin/bash --noprofile --norc" ]] || exit 1
+        echo 42 ;;
+      set-tab-title) ;;
+      *) exit 1 ;;
+    esac
+  '';
   localCheck =
     pkgs.runCommand "pi-local-extensions-check"
       {
@@ -61,6 +71,13 @@ let
 in
 pkgs.runCommand "pi-extensions-check" { } ''
   test -e ${localCheck}/result
+  PATH=${wezterm}/bin:$PATH WEZTERM_UNIX_SOCKET=test PI_SUBAGENT_MUX=wezterm \
+    ${pkgs.nodejs}/bin/node --input-type=module <<'EOF'
+  import assert from "node:assert/strict";
+  import { createSurface, createSurfaceSplit } from "${subagents}/src/mux/surfaces.ts";
+  assert.equal(await createSurface("test"), "42");
+  assert.equal(createSurfaceSplit("test", "right", "7"), "42");
+  EOF
   mkdir -p "$out"
   echo "all local Pi extension checks passed" > "$out/result"
 ''
