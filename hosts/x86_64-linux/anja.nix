@@ -227,6 +227,10 @@
     enable = true;
     flake = "github:blazed/cake";
     allowReboot = true;
+    freeze = {
+      from = "2026-12-22";
+      until = "2027-01-05";
+    };
     dates = "05:00";
     randomizedDelaySec = "5min";
     enableSentinel = false; # not a k3s node
