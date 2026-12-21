@@ -123,9 +123,9 @@ Use `untested`, `review`, `blocked`, or `standby` instead of `done` whenever the
 - Task ancestors are dependencies, not merely history.
 - Never start a task while any task ancestor is not `done`; treat unexpected readiness output as a tool defect and stop.
 - Implement tasks sequentially in a shared workspace.
-- Do not run multiple agents against the same JJ workspace; they compete for `@` and can place changes in the wrong revision.
-- A background subagent may work on one task only if the parent stops mutating that workspace until it settles.
-- Parallel agents require separate JJ workspaces and explicit user approval; see [parallel agents](references/parallel-agents.md) (Pi only). In agents without a per-worker working directory, such as Claude Code, implement tasks sequentially.
+- Agents may inspect the same workspace concurrently without approval. Readers must not write or snapshot `@`. For JJ inspection, use `--ignore-working-copy` or `fresh: false`; these omit unsnapshotted edits, so read files directly for current content.
+- Only one agent may write or snapshot a workspace at a time. If a background agent owns a task there, the parent must wait for it to finish before mutating that workspace.
+- Parallel implementation requires separate JJ workspaces and explicit user approval; see [parallel agents](references/parallel-agents.md) (Pi only). Without a per-worker working directory, implement tasks sequentially.
 
 ## Stop and Report
 
