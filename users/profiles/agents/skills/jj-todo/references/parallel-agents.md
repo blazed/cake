@@ -1,6 +1,8 @@
-# Parallel Agents with JJ Workspaces
+# Parallel Implementation with JJ Workspaces
 
-Target: `jj 0.45.x` and Edxeth's `pi-subagents` extension.
+Read-only reviews do not need this workflow or separate workspaces. Supply the
+same diff to each reviewer. For concurrent inspection follow `jj-core`'s
+snapshot-free rules. The approval and isolation below apply to writers.
 
 > **Pi only.** Each Edxeth agent definition must set its own workspace `cwd`; the `subagent` tool cannot override it. Other agents' Git worktree isolation is not a substitute for JJ workspaces.
 
@@ -41,7 +43,7 @@ jj workspace add /absolute/path/workspace-feature-c --name feature-c
 jj workspace list
 ```
 
-`jj workspace list` prints each workspace root by default (0.44+). Record each absolute workspace path, workspace name, and task change ID. In each workspace, run `jj edit <task-id>` before starting its worker.
+Record each workspace name and task change ID. Verify its absolute path with `jj root` inside the workspace; list output depends on the configured template. In each workspace, run `jj edit <task-id>` before starting its worker.
 
 Before spawning, review each workspace's project instructions. Edxeth's background
 children use `--no-approve`; do not bypass this with `flags`. Trust-gated project
@@ -112,12 +114,11 @@ shared task history.
 From the main workspace, use read-only inspection:
 
 ```nu
-jj workspace list
-jj log -r 'description(substring:"[task:")'
-jj status
+jj --ignore-working-copy workspace list
+jj --ignore-working-copy log -r 'description(substring:"[task:")'
 ```
 
-The `jj_todo list` and `check` actions can summarize shared task state. Treat a child's claim of completion as a report, not proof; inspect its revision and validation output.
+Use `fresh: false` for `jj_todo` list and check actions. Treat a child's claim of completion as a report, not proof; inspect its revision and validation output.
 
 ## 5. Integrate and Clean Up
 

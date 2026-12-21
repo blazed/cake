@@ -15,18 +15,18 @@ Package manager and functional language for reproducible environments. Run any t
 
 Execute a package from `nixpkgs` directly:
 
-```bash
+```nu
 nix run nixpkgs#cowsay -- "Hello!"    # Run with arguments
 nix run nixpkgs#hello                  # Simple command
 ```
 
-For long-running services, run the command in the background instead of blocking the session.
+Temporary environments do not sandbox commands. Inspect unfamiliar scripts and flake outputs before execution. Do not start persistent services unless requested.
 
 ## Shell Environments
 
 Create a temporary shell with specific tools:
 
-```bash
+```nu
 nix shell nixpkgs#git nixpkgs#vim --command git --version
 ```
 
@@ -34,7 +34,7 @@ nix shell nixpkgs#git nixpkgs#vim --command git --version
 
 Debug and inspect Nix expressions in headless environments:
 
-```bash
+```nu
 nix eval --expr '1 + 2'              # Simple expression
 nix eval nixpkgs#hello.name          # Inspect an attribute
 nix eval --file ./default.nix        # Evaluate a local file
@@ -43,16 +43,17 @@ nix eval nixpkgs#python3Packages --apply builtins.attrNames  # List attribute na
 
 ## Searching Packages
 
-```bash
+```nu
 nix search nixpkgs python3           # Search by name or description
 ```
 
 ## Formatting Nix Files
 
-```bash
-nix fmt                              # Format current directory
-nix fmt -- --check                   # Check formatting without changes
+```nu
+nix fmt --no-write-lock-file          # Runs the project formatter; may edit files
 ```
+
+For validation, verify the configured formatter supports a check-only mode before passing `--check`.
 
 ## Hashes
 
@@ -83,5 +84,5 @@ curl -s https://example.com
 
 - Use `nix log <derivation>` to debug broken builds
 - Use `nix why-depends` to trace dependency chains
-- Add `--no-substitute` to force local build when cache is bad
+- Add `--no-substitute` to disable binary substitutes, not remote builders
 - Use shebang scripts (`#! nix shell ... --command`) for inline nix scripts

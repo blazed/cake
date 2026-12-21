@@ -1,185 +1,34 @@
-# Batch Operations on Multiple Revisions
+# Updating multiple JJ descriptions
 
-Target: `jj 0.45.x`.
+For task flags, use `jj-todo` rather than text replacement. For other approved
+rewrites, work sequentially in the writer workspace. Record the operation ID
+first and stop if another writer is active.
 
-## Problem
+1. Inspect the graph and select explicit, stable change IDs. Each must resolve
+   to exactly one intended revision. Do not mask multiple matches with `-n1`:
+   `jj describe` can apply the same message to every match.
+2. Preview each transformation in memory. Use the `description` template, not
+   formatted log output. For example, with `$rev` set to a selected change ID:
 
-When you need to update descriptions for multiple revisions (for example,
-replacing line-number references with labels), bash syntax and piping can be
-tricky.
-
-Use canonical `jj describe` in scripts. `jj desc` may exist as a default alias,
-but aliases can be overridden and are less clear in documentation.
-
-## Anti-Pattern
-
-```bash
-# ❌ This is fragile
-for rev in unxn mktt stnq; do
-  jj log -r $rev | sed 's/L123/label/' | jj describe $rev --stdin
-done
-
-# Issues:
-# 1. Missing -n1 --no-graph -T description (gets full log output)
-# 2. Unquoted variables ($rev) can break with special chars
-# 3. Complex pipes in one-liners are hard to debug
+```nu
+jj log -r $rev -G -T 'commit_id ++ "\n"'
+let old = (jj log -r $rev -G -T description | complete)
+if $old.exit_code != 0 { error make {msg: $old.stderr} }
+let proposed = ($old.stdout | str replace --all 'L123' '@label')
+print $proposed
 ```
 
-## Pattern 1: Intermediate Files (Recommended)
+3. Verify the entire result, including trailers. Skip unchanged output. Stop on
+   empty or unexpected output, a failed command or a changed source description.
+   Never pipe an unchecked transformation directly into `jj describe --stdin`.
+   Avoid predictable shared temporary files.
+4. Apply the reviewed value to that revision only and inspect the stored result:
 
-```bash
-# ✅ Robust pattern using temporary files
-for rev in unxn mktt stnq rwyq roww; do
-  # Extract description to file
-  jj log -r "$rev" -n1 --no-graph -T description > /tmp/desc_${rev}_old.txt
-
-  # Transform using sed/awk/etc
-  sed -f /tmp/replacements.sed /tmp/desc_${rev}_old.txt > /tmp/desc_${rev}_new.txt
-
-  # Apply back to revision
-  jj describe "$rev" --stdin < /tmp/desc_${rev}_new.txt
-done
-
-echo "✅ All descriptions updated"
+```nu
+$proposed | jj describe $rev --stdin
+jj log -r $rev -G -T description
 ```
 
-**Benefits:**
-
-- Each step is visible and debuggable
-- Can inspect intermediate files if something goes wrong
-- Easy to retry individual revisions
-- Works with complex transformations
-
-## Pattern 2: One Command at a Time
-
-```bash
-# ✅ Alternative: Sequential approach
-jj log -r unxn -n1 --no-graph -T description | \
-  sed 's/L123/@label/' > /tmp/desc_unxn.txt
-jj describe unxn --stdin < /tmp/desc_unxn.txt
-
-jj log -r mktt -n1 --no-graph -T description | \
-  sed 's/L123/@label/' > /tmp/desc_mktt.txt
-jj describe mktt --stdin < /tmp/desc_mktt.txt
-
-# etc.
-```
-
-**Benefits:**
-
-- Even more explicit
-- Easy to stop/resume
-- Perfect for copy-paste execution
-
-## Pattern 3: Using sed Script File
-
-```bash
-# Create reusable sed script
-cat > /tmp/replacements.sed << 'EOF'
-s/L596-617/@types-de-cartes/g
-s/L1242-1253/@carte-eglise/g
-s/L659-665/@couts-marche/g
-EOF
-
-# Apply to all revisions
-for rev in unxn mktt stnq; do
-  jj log -r "$rev" -n1 --no-graph -T description | \
-    sed -f /tmp/replacements.sed | \
-    jj describe "$rev" --stdin
-done
-```
-
-**Benefits:**
-
-- Reusable transformation logic
-- Easy to test sed script independently
-- Cleaner loop body
-
-## Common Mistakes
-
-### 1. Missing Template Specification
-
-```bash
-# ❌ Wrong: gets formatted log output
-jj log -r xyz | sed 's/old/new/'
-
-# ✅ Correct: extract just description
-jj log -r xyz -n1 --no-graph -T description | sed 's/old/new/'
-```
-
-### 2. Unquoted Variables
-
-```bash
-# ❌ Breaks with special characters in rev names
-for rev in a b c; do
-  jj log -r $rev  # Unquoted
-done
-
-# ✅ Always quote
-for rev in a b c; do
-  jj log -r "$rev"  # Quoted
-done
-```
-
-### 3. Fragile One-Liners
-
-```bash
-# ❌ Hard to debug, fragile
-for rev in a b c; do jj log -r $rev -n1 --no-graph -T description | sed 's/x/y/' | jj describe $rev --stdin; done
-
-# ✅ Readable, debuggable
-for rev in a b c; do
-  jj log -r "$rev" -n1 --no-graph -T description | \
-    sed 's/x/y/' > /tmp/desc_${rev}.txt
-  jj describe "$rev" --stdin < /tmp/desc_${rev}.txt
-done
-```
-
-### 4. Accidentally Editing the Same Description Everywhere
-
-`jj describe --stdin` can accept multiple revisions. If you pass a revset that
-resolves to many revisions, every one gets the same description.
-
-```bash
-jj describe 'mine()' --stdin < msg.txt  # Usually ❌ too broad
-jj describe abc --stdin < msg.txt       # ✅ one intended revision
-```
-
-## Real-World Example
-
-Replacing line-number references with labels across 10 revisions:
-
-```bash
-# 1. Create sed replacement script
-cat > /tmp/sed_replacements.txt << 'EOF'
-s/5F\.typ L596-617/5F.typ @types-de-cartes/g
-s/5F\.typ L1242-1253/5F.typ @carte-eglise-en-pierre/g
-s/5F\.typ L659-665/5F.typ @couts-marche/g
-# ... etc
-EOF
-
-# 2. Process each revision
-for rev in unxn mktt stnq rwyq roww wltq syun zkru mszz ovrv; do
-  jj log -r "$rev" -n1 --no-graph -T description | \
-    sed -f /tmp/sed_replacements.txt > "/tmp/desc_${rev}_new.txt"
-  jj describe "$rev" --stdin < "/tmp/desc_${rev}_new.txt"
-done
-
-# 3. Verify one result
-jj log -r mktt -n1 --no-graph -T description | head -5
-```
-
-## Verification
-
-Always verify results after batch operations:
-
-```bash
-# Quick check: first line of each description
-for rev in unxn mktt stnq; do
-  echo "=== $rev ==="
-  jj log -r "$rev" -n1 --no-graph -T description | head -3
-done
-
-# Or use jj log with custom template
-jj log -r 'unxn | mktt | stnq' -T 'change_id.shortest(4) ++ " " ++ description.first_line() ++ "\n"'
-```
+5. Recheck the affected graph and all rewritten descriptions. If a batch stops
+   partway, report completed IDs and the failure; do not automatically restore
+   an operation or repeat the whole batch.

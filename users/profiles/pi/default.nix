@@ -451,9 +451,13 @@ in
         Verify and consolidate their findings.
       - oracle: challenge a difficult design decision or investigate a stubborn bug.
 
-      Keep simple tasks local. Give each agent a self-contained objective, scope,
-      constraints, and expected output. Continue independent work rather than
-      duplicating the investigation. Verify findings before relying on them.
+      Keep simple tasks local. Agents start fresh: give each a self-contained
+      objective, scope, constraints, relevant files, and acceptance criteria.
+      Reviewers have no shell. Supply relevant diff hunks and revision context,
+      redacting secrets. Ask for concise findings with source locations.
+      Continue independent work rather than duplicating the investigation.
+      Verify claims and resolve disagreements against the source, not by vote.
+      The coordinator owns integration, final validation, and communication.
 
       Require explicit user approval for delegated writes or use of the all-tools
       agents (worker and delegate). Give them bounded, verifiable tasks.

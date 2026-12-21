@@ -1,7 +1,5 @@
 # JJ Command Syntax Reference
 
-Target: `jj 0.45.x`.
-
 ## The `-r` Flag
 
 Most commands that select revisions accept `-r`. Prefer `-r` in snippets and
@@ -51,9 +49,6 @@ jj revert -d main           → jj revert -o main
 jj describe --edit          → jj describe --editor   # --edit removed in 0.42
 ```
 
-In 0.45.1, `-d` is still accepted as a deprecated alias for `-o` on
-rebase/split/revert. Prefer `-o`/`--onto` in new scripts and docs.
-
 ## Command Patterns
 
 ### Reading Revision Info
@@ -87,11 +82,6 @@ echo "New description" | jj describe <rev> --stdin
 
 # Change description from file
 jj describe <rev> --stdin < /path/to/description.txt
-
-# Pipeline pattern
-jj log -r <rev> -n1 --no-graph -T description | \
-  sed 's/old/new/' | \
-  jj describe <rev> --stdin
 ```
 
 **Key insight:** `--stdin` is essential for scripted description updates.
@@ -120,7 +110,7 @@ jj new --no-edit <parent1> <parent2> -m "Merge point"
 # Inspect old repository state without switching the real repo
 jj --at-op=<op-id> status
 
-# Dry-run a mutating jj operation into an unintegrated operation
+# Create a real but unintegrated operation (not a dry run)
 jj rebase -r <rev> -o <dest> --no-integrate-operation
 
 # Recover whole repository history to a known operation
@@ -217,56 +207,15 @@ jj diff '~Cargo.lock'        # exclude file/path pattern
 
 ## Shell Quoting
 
-Revsets and filesets often need shell quotes because they contain special
-characters:
+Single-quote revsets and filesets to protect punctuation from the shell.
+For literal task labels use substring matching, not glob character classes:
 
-```bash
-# ❌ Shell interprets punctuation/globs
-jj log -r description(glob:"[todo]*")
-
-# ✅ Single quotes (safest)
-jj log -r 'description(glob:"[todo]*")'
-
-# ✅ Double quotes with escaping
-jj log -r "description(glob:\"[todo]*\")"
+```nu
+jj --ignore-working-copy log -r 'subject(substring:"[task:todo]")'
 ```
 
-**Rule:** When in doubt, use single quotes around revsets/filesets.
-
-## Common Patterns
-
-### Update Multiple Revisions
-
-```bash
-# Pattern: Extract → Transform → Apply
-for rev in a b c; do
-  jj log -r "$rev" -n1 --no-graph -T description > /tmp/desc.txt
-  # ... transform /tmp/desc.txt ...
-  jj describe "$rev" --stdin < /tmp/desc.txt
-done
-```
-
-### Find and Update
-
-```bash
-# Find all [todo] revisions
-jj log -r 'description(glob:"[todo]*")'
-
-# Update specific one
-jj log -r xyz -n1 --no-graph -T description | \
-  sed 's/\[todo\]/[wip]/' | \
-  jj describe xyz --stdin
-```
-
-### Create Parallel Branches
-
-```bash
-# All branch from same parent
-parent=xyz
-jj new --no-edit "$parent" -m "[todo] Branch A"
-jj new --no-edit "$parent" -m "[todo] Branch B"
-jj new --no-edit "$parent" -m "[todo] Branch C"
-```
+Use `jj-todo` for creating tasks and changing their flags. For other description
+changes, see [batch operations](batch-operations.md).
 
 ## Debugging
 

@@ -1,13 +1,10 @@
-## Security fixes applied
+## Security review
 
-### 1. [Category]: `file.rs:42`
-- **What:** One-line description of the vulnerability
-- **Why:** How it could be exploited
-- **Fix:** What you changed
+Scope and limitations: [base, head, omitted changes or unavailable checks]
 
-### 2. [Category]: `path:line`
-- **What:** ...
-- **Why:** ...
-- **Fix:** ...
+### [Category] — `path:line`
+- **Evidence and impact:** [affected flow, conditions, consequence; redact secrets]
+- **Recommendation:** [minimal correction]
+- **If changed:** [fix applied, checks and results, remaining risk]
 
-<!-- Repeat per fix. If no vulnerabilities are found, say so and stop. -->
+<!-- Repeat per finding. Otherwise report no confirmed findings in scope. -->

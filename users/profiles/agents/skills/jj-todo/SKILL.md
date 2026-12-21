@@ -4,7 +4,6 @@ description: "Runs the structured JJ TODO-commit workflow. MUST be used before m
 metadata:
   keywords: ["jj", "todo", "task", "planning", "commits", "workflow"]
   related: [jj-core, conventional-commits]
-  version_target: "0.45.x"
 ---
 
 # JJ TODO Workflow
@@ -172,5 +171,5 @@ manage local rebases. Publishing and merging require separate authorization.
 ## References
 
 - [CLI workflow](references/cli-workflow.md) — helper scripts, linear transitions, and DAG construction
-- [Parallel agents](references/parallel-agents.md) — Pi only: experimental workspace-isolated subagents, explicit opt-in only
+- [Parallel agents](references/parallel-agents.md) — Pi only: experimental workspace-isolated implementation, explicit opt-in only
 - `jj-core` — JJ graph inspection, syntax, recovery, and Git interop

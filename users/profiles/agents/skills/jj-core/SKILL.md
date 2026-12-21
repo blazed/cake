@@ -4,14 +4,13 @@ description: "Guides safe JJ (Jujutsu) version-control work. MUST be used before
 metadata:
   keywords: ["jj", "jujutsu", "git", "revsets", "bookmarks", "history", "fix", "formatting"]
   related: [jj-todo, conventional-commits]
-  version_target: "0.45.x"
 ---
 
 # JJ (Jujutsu) Version Control
 
 JJ has no staging area: the working copy is an editable commit (`@`) that is normally snapshotted before each command. Change IDs remain stable across rewrites; commit IDs change with content.
 
-Tested against `jj 0.45.1`. Prefer canonical command names and short, stable flags in durable instructions.
+Prefer canonical commands and stable flags. Verify version-sensitive behavior with the installed `jj <command> --help`.
 
 ## Mandatory Boundaries
 
@@ -38,7 +37,12 @@ Use `jj_context` for compact routine inspection when available:
 - `log`: compact log for a focused revset
 - `recovery`: current and recent operation IDs
 
-Let it snapshot the working copy when current state matters. Use the JJ CLI for full diffs, precise graph queries, and all mutations.
+Only the workspace writer should snapshot. For read-only delegation or concurrent
+inspection, pass `fresh: false` to inspection tools or use `jj --ignore-working-copy`
+with read-only commands. These see the last snapshot, not pending file edits.
+Read files directly for live content; ask the writer for a current diff if needed.
+The flag does not make mutating commands safe. The examples below assume the
+workspace writer unless noted.
 
 ```bash
 jj status
@@ -169,11 +173,11 @@ Scripts are under `scripts/` and use Nushell:
 | Script | Purpose |
 | --- | --- |
 | `jj-show-desc [REV]` | Print the full description only |
-| `jj-desc-transform <REV> <CMD...>` | Transform one description |
-| `jj-batch-desc <SED_FILE> <REV...>` | Transform several descriptions |
 | `jj-checkpoint [NAME]` | Record an operation ID before risky work |
 
-Invoke them with an absolute path or from the skill directory; do not assume they are on `PATH`.
+For writes, prefer the [preview and verification workflow](references/batch-operations.md) over `jj-desc-transform` and `jj-batch-desc`, which pipe unchecked output directly into `jj describe`.
+
+Invoke the inspection helpers with an absolute path or from the skill directory; do not assume they are on `PATH`.
 
 ## Recovery
 
