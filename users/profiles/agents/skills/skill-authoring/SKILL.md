@@ -1,7 +1,6 @@
 ---
 name: skill-authoring
 description: "Create or edit SKILL.md files for the shared Pi/Claude skill set. Use when authoring a new skill or changing an existing one."
-disable-model-invocation: true
 ---
 
 # Skill authoring
@@ -31,6 +30,7 @@ disable-model-invocation: true        # only for skills the user invokes explici
 
 ## Body
 
+- Use Nushell (`nu` fences) for user-facing examples. Label Bash-only snippets for the agent shell.
 - Lead with the workflow: numbered steps with concrete commands or snippets.
 - Skip concepts the agent already knows; keep only project conventions and gotchas.
 - Move long reference material to `references/`; never duplicate it in SKILL.md.

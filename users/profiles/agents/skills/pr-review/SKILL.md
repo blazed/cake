@@ -1,11 +1,17 @@
 ---
 name: pr-review
-description: "Review GitHub pull requests interactively with gh and jj, then post one batched review after approval. Use when asked to review a PR, check my PRs, or help with code review."
+description: "Review GitHub pull requests interactively with gh and jj, then post one batched review after approval. Use when asked to review a GitHub PR or check my PRs."
 ---
 
 # PR Review
 
-Interactive review of a GitHub pull request. Nothing is posted until the user approves the plan.
+The coordinator gathers the PR, verifies findings and posts only after approval.
+Read-only reviewers use the supplied diff, base and head IDs, and relevant file
+excerpts. Report `path:line`, impact and evidence; request missing context rather
+than assuming the local checkout matches the PR. Do not fetch, switch or post.
+
+The remaining steps are for the coordinator. Replace placeholders with safely
+quoted arguments; never interpolate PR content into shell code.
 
 ## Step 1: Find the PR
 
@@ -24,21 +30,22 @@ Present the results as a numbered list and ask which to review. If there is only
 ## Step 2: Gather the PR
 
 ```bash
-gh pr view <N> --json number,title,body,author,baseRefName,headRefName,headRefOid,isCrossRepository
-gh pr diff <N>
-gh api repos/{owner}/{repo}/pulls/<N>/comments --jq '.[] | {id, path, line, user: .user.login, body}'
+gh pr view '<N>' --json number,title,body,author,baseRefName,baseRefOid,headRefName,headRefOid,isCrossRepository
+gh pr diff '<N>'
+gh api 'repos/{owner}/{repo}/pulls/<N>/comments' --jq '.[] | {id, path, line, user: .user.login, body}'
 ```
 
 `gh api` fills in `{owner}` and `{repo}` from the current repository. Keep `headRefOid` — every comment is anchored to it.
 
-To read full files at the PR head without touching the working copy (same-repository PRs only):
+To read full files at the PR head without checking out a branch (same-repository PRs with verified `origin` only):
 
 ```bash
-jj git fetch --branch <headRefName>
-jj file show -r '<headRefName>@origin' <path>
+jj git fetch --remote origin --branch '<headRefName>'
+jj file show -r 'commit_id(<headRefOid>)' '<path>'
 ```
 
-Do not use `gh pr checkout`; it moves Git's HEAD behind JJ. If the user wants to run the code, use `jj new '<headRefName>@origin'` and return with `jj edit` afterwards. For cross-repository PRs, review from `gh pr diff` and `gh pr view` only.
+If the reviewed commit is unavailable, refresh the PR metadata and diff. Do not
+use `gh pr checkout` or run untrusted PR code during review. For cross-repository PRs, review from `gh pr diff` and `gh pr view` only.
 
 ### Stacked PRs
 
@@ -82,7 +89,7 @@ List suggested comments grouped by file and ordered by line ascending. For each:
 
 - Casual, lowercase, short ("consider...", "might be worth...", "nit: ...").
 - Strongly worded only for an obvious bug.
-- Anchored to a line **that appears in the diff** at `headRefOid`; comments on lines outside the diff are rejected by GitHub. Verify against `gh pr diff` or `jj file show`.
+- Anchored to a line **that appears in the diff** at `headRefOid`; comments on lines outside the diff are rejected by GitHub. Verify against `gh pr diff`; file contents alone cannot prove diff membership.
 
 Format as plain text, not code blocks:
 
@@ -94,8 +101,8 @@ Then propose a verdict: `APPROVE`, `COMMENT`, or `REQUEST_CHANGES`, with a 1–2
 
 ## Step 6: Post the review (only after approval)
 
-Before posting, fetch `headRefOid` and `baseRefName` again and compare them with
-the reviewed values. If either changed (for example after a stack rebase or a
+Before posting, fetch `headRefOid`, `baseRefOid` and `baseRefName` again and compare them with
+the reviewed values. If any changed (for example after a stack rebase or a
 lower-layer merge), refresh the diff and comment anchors and obtain approval of
 any revised review. Do not post stale findings against the old head.
 
@@ -114,7 +121,7 @@ Post everything as **one** review. Write the payload to a temporary file:
 ```
 
 ```bash
-gh api repos/{owner}/{repo}/pulls/<N>/reviews --method POST --input review.json
+gh api 'repos/{owner}/{repo}/pulls/<N>/reviews' --method POST --input review.json
 ```
 
 - `side` is `RIGHT` for added/unchanged lines and `LEFT` for deleted lines.
@@ -122,10 +129,10 @@ gh api repos/{owner}/{repo}/pulls/<N>/reviews --method POST --input review.json
 - `body` is required for `COMMENT` and `REQUEST_CHANGES`.
 - Do not create a pending review first and add comments to it via `/pulls/<N>/comments`; that endpoint publishes comments individually and fails with 422 while a pending review exists.
 
-Replies to existing threads are posted immediately and separately, so include them in the approved plan too:
+Replies to existing threads are posted immediately and separately, so include them in the approved plan too. Pass the approved text as data in `$reply`:
 
 ```bash
-gh api repos/{owner}/{repo}/pulls/<N>/comments/<comment_id>/replies -f body="<reply>"
+gh api 'repos/{owner}/{repo}/pulls/<N>/comments/<comment_id>/replies' -f body="$reply"
 ```
 
 Report the review URL from the response (`html_url`) when done.

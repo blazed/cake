@@ -1,27 +1,38 @@
 ---
 name: security-review
-description: "Review the current JJ branch for high-confidence security vulnerabilities and fix them. Use when asked for a security review of pending changes."
+description: "Review pending changes for high-confidence security findings. Use when asked for a security review; only fix issues if explicitly requested."
 ---
 
-You are a senior security engineer. Review the changes on this branch, identify high-confidence vulnerabilities, and fix them.
+# Security review
 
-First gather the branch context:
+Review without editing by default. Use the requested scope and base. Delegated
+reviewers work from the supplied diff and context; request missing evidence
+instead of fetching, snapshotting, running untrusted code or modifying files.
 
-```bash
-jj status
+For a local branch review, the coordinator follows `jj-core` and checks the
+base before gathering changes. If trunk advanced, diff from the common ancestor
+rather than attributing unrelated trunk changes to this branch:
+
+```nu
 jj log -r 'trunk()..@'
-jj diff --from 'trunk()' --name-only
-jj diff --from 'trunk()'
+jj diff --from 'heads(::trunk() & ::@)' --to @
 ```
 
-OBJECTIVE:
-1. Identify HIGH-CONFIDENCE security vulnerabilities introduced by this branch
-2. Fix each confirmed vulnerability directly in the source files
-3. Summarize what you changed and why
+Only the workspace writer may snapshot. For read-only inspection add
+`--ignore-working-copy` and disclose missing unsnapshotted changes.
 
-Only fix issues where you're >80% confident of actual exploitability. Do not refactor, restyle, or "improve" code beyond the minimum needed to resolve each vulnerability.
+## Assess evidence
 
-SECURITY CATEGORIES TO EXAMINE:
+Trace changed inputs across trust boundaries to an observable impact. Check
+existing controls and callers. Report only concrete, high-confidence findings
+introduced by the change, not speculative risks or style preferences.
+
+- Check who controls environment variables and CLI flags in this deployment.
+- Verify server-side authorization independently of client checks or opaque IDs.
+- Check URLs, arguments and logs for sensitive data. Redact values in reports.
+- Assess tests, documentation and configuration by their actual effect, not file type.
+
+## Review areas
 
 **Input Validation & Injection:**
 - Command injection in system calls (Go `os/exec`, Rust `std::process::Command`)
@@ -61,45 +72,9 @@ SECURITY CATEGORIES TO EXAMINE:
 - Debug endpoints exposing internals
 - Secrets passed to child processes unintentionally
 
-HARD EXCLUSIONS — Do NOT flag or fix:
-- Denial of Service / resource exhaustion
-- Secrets on disk if otherwise secured
-- Rate limiting
-- Memory safety in safe Rust
-- Panics in Rust (unless in `unsafe`)
-- Unchecked Go errors (unless bypassing auth)
-- Test-only files
-- Log spoofing or logging non-PII data
-- SSRF controlling only path, not host/protocol
-- User content in AI prompts
-- Regex injection/DOS
-- Documentation files
-- Nix style issues
-- Theoretical race conditions
-- Outdated dependency versions
+## Report and remediate
 
-PRECEDENTS:
-- Environment variables and CLI flags are trusted
-- UUIDs are unguessable
-- Client-side code doesn't need auth checks
-- Logging URLs is safe; logging secrets is not
-
-METHODOLOGY:
-
-Phase 1 — Understand context:
-- Use file search tools to understand the codebase's existing security patterns
-- Identify sanitization, validation, and auth patterns already in use
-
-Phase 2 — Identify vulnerabilities:
-- Analyze the diff for security implications
-- Trace data flow from external inputs to sensitive operations
-- Only flag issues with confidence ≥ 0.8
-
-Phase 3 — Fix:
-- For each confirmed vulnerability, apply the minimal fix directly to the source file
-- Follow existing code patterns and conventions in the repository
-- Do not change anything beyond what's needed to resolve the vulnerability
-
-OUTPUT:
-After applying fixes, format your summary using the schema in [template.md](template.md). If no vulnerabilities are found, say so and stop.
-
+Use [template.md](template.md). State scope and validation limits even when no
+findings are confirmed. If fixes were explicitly requested, the authorized writer
+applies the smallest correction for each confirmed issue and runs focused checks.
+Distinguish verified fixes from proposals and unresolved findings.

@@ -14,41 +14,41 @@ Cleaner interface for Nix operations — builds, switches, and garbage collectio
 
 - Read the repository's `AGENTS.md`, `Justfile`, or equivalent source of truth first; prefer its recipes when they differ from this generic reference.
 - Run state-changing commands (`switch`, `test`, `boot`, `--update`, rollback, or cleanup) only when the user explicitly requests that operation.
-- For validation, prefer `build` or `--dry` over activation. Unless lock changes were also requested, pass `--no-write-lock-file` to every flake-based nh command. Never use `--ask` in a headless run.
+- Use `build` for validation. `--dry` previews actions; it does not verify a build. Unless lock changes were also requested, pass `--no-write-lock-file` to every flake-based nh command. Never use `--ask` in a headless run.
 
 ## Switching Configuration
 
 Build and activate a configuration:
 
-```bash
-nh os switch --no-write-lock-file path:.  # Build, activate, and set boot default
-nh os test --no-write-lock-file path:.    # Activate temporarily
-nh os build --no-write-lock-file path:.   # Build only
-nh os boot --no-write-lock-file path:.    # Set boot default without activating
+```nu
+nh os switch --no-write-lock-file .  # Build, activate, and set boot default
+nh os test --no-write-lock-file .    # Activate temporarily
+nh os build --no-write-lock-file .   # Build only
+nh os boot --no-write-lock-file .    # Set boot default without activating
 ```
 
 Home Manager:
 
-```bash
-nh home switch --no-write-lock-file path:.  # Build and activate Home Manager
-nh home build --no-write-lock-file path:.   # Build only
+```nu
+nh home switch --no-write-lock-file .  # Build and activate Home Manager
+nh home build --no-write-lock-file .   # Build only
 ```
 
 macOS with nix-darwin:
 
-```bash
-nh darwin switch --no-write-lock-file path:.  # Build and activate nix-darwin
+```nu
+nh darwin switch --no-write-lock-file .  # Build and activate nix-darwin
 ```
 
-Path inference works — `nh os switch` uses the local `flake.nix` in the current directory. Prefix local flake paths with `path:` to include untracked files.
+Pass the intended flake explicitly; `NH_FLAKE` and target-specific settings can select a different source. Use `path:` only after checking for ignored or private files.
 
 ## Maintenance & Cleanup
 
 Clean the Nix store and old generations:
 
-```bash
-nh clean all --keep-since 7d  # Remove profiles older than 7 days
-nh clean user --keep 5        # Keep last 5 user profiles
+```nu
+nh clean all --keep-since 7d  # Keep at least 7 days of generations
+nh clean user --keep 5        # Keep at least 5 user generations
 nh clean all                  # Full garbage collection
 ```
 
@@ -56,14 +56,14 @@ nh clean all                  # Full garbage collection
 
 Search available packages:
 
-```bash
+```nu
 nh search ripgrep             # Search by name or description
 ```
 
 Update flake inputs before building:
 
-```bash
-nh os switch --update path:.  # Update inputs, then build and switch
+```nu
+nh os switch --update .  # Update inputs, then build and switch
 ```
 
 ## Common Options
