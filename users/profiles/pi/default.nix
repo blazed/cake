@@ -21,6 +21,9 @@ let
     "npm:pi-quiet-tools@0.2.0"
     (toString (import ./subagents.nix { inherit pkgs; }))
     "npm:pi-web-access@0.49.0"
+
+    "git:github.com/edxeth/pi-context@e689edc90a3a45015900352479ea1cf23720c5bc"
+
   ];
 
   themeName = "catppuccin-frappe";
