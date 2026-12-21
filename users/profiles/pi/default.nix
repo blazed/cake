@@ -72,7 +72,7 @@ let
       tools = "read,web_enable,web_search,fetch_content,get_search_content,source_check,caller_ping";
       description = "Research the assigned question, cite sources, and distinguish verified findings from uncertainty. Do not edit files.";
       model = "openai-codex/gpt-6.2-sol";
-      thinking = "high";
+      thinking = "medium";
     };
     delegate = {
       tools = "all";
@@ -83,14 +83,15 @@ let
     worker = {
       tools = "all";
       description = "Implement the assigned change, run focused validation, and report changed files and remaining risks.";
-      model = "openai-codex/gpt-6-luna";
-      thinking = "max";
+      model = "openai-codex/gpt-6.3-astra";
+      thinking = "medium";
     };
     reviewer = {
       tools = "read,grep,find,ls,caller_ping";
       description = "Review the assigned changes for concrete defects with source evidence. Do not edit files.";
       model = "openai-codex/gpt-6.3-astra";
-      thinking = "xhigh";
+      thinking = "high";
+      allowedModels = [ "claude-bridge/claude-opus-5-5:high" ];
     };
     oracle = {
       tools = "read,grep,find,ls,bash,caller_ping";
@@ -440,8 +441,23 @@ in
       For Pi-specific implementation, read the relevant installed docs and examples
       under `$PI_PACKAGE_DIR` before changing behavior.
 
-      Delegate only when the user explicitly authorizes subagents; task complexity
-      alone is not authorization. Use Edxeth's named agents, not Nico's subagent API.
+      Proactively delegate read-only work to Edxeth's named agents without asking
+      when it saves time or context, or brings useful independent judgment:
+      - scout: map unfamiliar code or trace an independent execution path.
+      - researcher: check external documentation and sources.
+      - reviewer: independently review substantial or high-risk changes. Default to
+        Astra high unless the user requests Opus 5.5 high or both. For both, launch
+        two reviewer children in parallel with the same scope, one per model.
+        Verify and consolidate their findings.
+      - oracle: challenge a difficult design decision or investigate a stubborn bug.
+
+      Keep simple tasks local. Give each agent a self-contained objective, scope,
+      constraints, and expected output. Continue independent work rather than
+      duplicating the investigation. Verify findings before relying on them.
+
+      Require explicit user approval for delegated writes or use of the all-tools
+      agents (worker and delegate). Give them bounded, verifiable tasks.
+      Read-only agents must not modify files or trigger JJ working-copy snapshots.
       Agent files define launch mode and working directory; tool calls cannot override
       them. Keep JJ workers in separate, explicitly prepared workspaces.
     '';
@@ -466,7 +482,7 @@ in
         model: ${agent.model}
         thinking: ${agent.thinking}
         tools: ${agent.tools}
-        allowed-models: ${lib.concatStringsSep "," settings.enabledModels}
+        allowed-models: ${lib.concatStringsSep "," (agent.allowedModels or settings.enabledModels)}
         mode: background
         system-prompt: append
         inherit-append-system: true
