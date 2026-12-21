@@ -49,8 +49,8 @@ and perform the same edit and checks there.
 
 Preparation does not launch Pi, enable direnv or inject host memory settings.
 Do not automatically trust `.envrc` or project-local Pi configuration.
-Before spawning, review each workspace's project instructions. Edxeth's background
-children use `--no-approve`; do not bypass this with `flags`. Trust-gated project
+Before spawning, review each workspace's project instructions. Keep `trust-project`
+disabled (`--no-approve`); do not bypass this with `flags`. Trust-gated project
 settings and extensions may be omitted. Stop if the task depends on resources the
 child cannot load.
 
@@ -103,8 +103,10 @@ or `worktree` arguments: Edxeth does not expose them. Do not enable Edxeth's
 `llm-as-a-verifier` mode here; it manages Git worktrees and applies staged changes
 outside the JJ task workflow.
 
-Keep the worker count small and justified. Never mutate a worker's workspace
-while it is running.
+Workers open an interactive terminal and normally auto-exit. If the operator
+interrupts or sends input, wait for the worker to finish before review or cleanup;
+`/auto-exit` in the child re-enables automatic exit on the next completion.
+Keep the worker count small and justified. Never mutate a running worker's workspace.
 
 ## 4. Monitor Without Competing
 

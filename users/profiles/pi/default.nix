@@ -81,6 +81,7 @@ let
       thinking = "medium";
     };
     worker = {
+      mode = "interactive";
       tools = "all";
       description = "Implement the assigned change, run focused validation, and report changed files and remaining risks.";
       model = "openai-codex/gpt-6.3-astra";
@@ -94,6 +95,7 @@ let
       allowedModels = [ "claude-bridge/claude-opus-5-5:high" ];
     };
     oracle = {
+      mode = "interactive";
       tools = "read,grep,find,ls,bash,caller_ping";
       description = "Analyze a difficult design or debugging question and recommend an evidence-based approach. Do not edit files.";
       model = "openai-codex/gpt-6.3-astra";
@@ -493,7 +495,8 @@ in
         thinking: ${agent.thinking}
         tools: ${agent.tools}
         allowed-models: ${lib.concatStringsSep "," (agent.allowedModels or settings.enabledModels)}
-        mode: background
+        mode: ${agent.mode or "background"}
+        auto-exit: true
         system-prompt: append
         inherit-append-system: true
         spawning: false
