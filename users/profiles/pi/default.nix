@@ -30,8 +30,8 @@ let
     defaultThinkingLevel = "medium";
     enabledModels = [
       "claude-bridge/claude-fable-5-2"
-      "claude-bridge/claude-opus-5-5"
-      "claude-bridge/claude-sonnet-5-5"
+      "claude-bridge/claude-opus-5-6"
+      "claude-bridge/claude-sonnet-5-6"
       "commandcode/Qwen/Qwen4-Max"
       "commandcode/deepseek/deepseek-v4.1-flash"
       "commandcode/minimax/minimax-m4"
@@ -148,7 +148,7 @@ let
       '';
       model = "openai-codex/gpt-6.3-astra";
       thinking = "high";
-      allowedModels = [ "claude-bridge/claude-opus-5-5:high" ];
+      allowedModels = [ "claude-bridge/claude-opus-5-6:high" ];
     };
     oracle = {
       mode = "interactive";
@@ -519,7 +519,7 @@ in
       - researcher: check external documentation and sources.
       - reviewer: independently review delegated implementation by default, plus
         substantial or high-risk changes. Use Astra high unless the user requests
-        Opus 5.5 high or both. For both, launch two reviewers in parallel with
+        Opus 5.6 high or both. For both, launch two reviewers in parallel with
         the same scope, one per model.
         Verify and consolidate their findings.
       - oracle: challenge a difficult design decision or investigate a stubborn bug.
@@ -548,6 +548,7 @@ in
     ".pi/agent/claude-bridge.json".text = builtins.toJSON {
       provider = {
         plan = "max";
+        userSettings = false;
         pathToClaudeCodeExecutable = lib.getExe config.programs.claude-code.package;
       };
     };
