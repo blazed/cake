@@ -17,8 +17,8 @@ let
     "npm:@juicesharp/rpiv-ask-user-question@2.16.0"
     "npm:@vanillagreen/pi-tool-renderer@2.0.16"
     "npm:pi-blackhole@0.6.0"
-    "npm:pi-claude-bridge@0.13.3"
-    "npm:pi-commandcode-provider@0.8.11"
+    "npm:pi-claude-bridge@0.13.4"
+    "npm:pi-commandcode-provider@0.8.12"
     "npm:pi-web-access@0.49.0"
     (toString (import ./subagents.nix { inherit pkgs; }))
   ];
