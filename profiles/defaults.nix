@@ -62,7 +62,6 @@ in
 
   environment.systemPackages = [
     pkgs.binutils
-    pkgs.bridge-utils
     pkgs.btop
     pkgs.cacert
     pkgs.curl
