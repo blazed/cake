@@ -8,32 +8,10 @@ nix eval --json --no-write-lock-file \
   | jq -e '
     . as $settings
     # Removed as unused; guard against accidental reintroduction.
-    | ([.models | keys[] | select(test("^(deepseek-|qwen3-14b|qwen3-vl-)"))] == [])
+    | ([.models | keys[] | select(test("^(deepseek-|qwen3-14b|qwen3-vl-|muse-glimmer-30b:|qwen3[.]8-27b:rvn-ara-|qwen4-35b-)"))] == [])
       and ($settings.models["qwen3.8-27b:q8"].cmd | contains("--spec-type draft-mtp"))
-      # Qwen4 needs mmap for on-demand engram reads; other models retain DirectIO.
-      and ($settings.models["qwen4-35b-a3b:q8"] as $m
-        | ($m.cmd | split("\n")) as $args
-        | ($m.capabilities == {in: ["text", "image"], out: ["text"], context: 262144, tools: true})
-          and ([
-            "--hf-repo unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL",
-            "--load-mode mmap",
-            "--lazy-mode on",
-            "-ot per_layer_token_embd=CPU",
-            "--cache-type-k q8_0",
-            "--cache-type-v q8_0",
-            "--spec-type draft-mtp",
-            "--spec-draft-n-max 2",
-            "--reasoning-preserve",
-            "--temp 1.0",
-            "--top-p 0.95",
-            "--top-k 20",
-            "--min-p 0.0"
-          ] - $args == [])
-          and ([$args[] | select(startswith("--load-mode "))] == ["--load-mode mmap"])
-          and ($args | index("--no-mmproj") | not)
-          and (all($settings.groups[]; .members | index("qwen4-35b-a3b:q8") | not)))
       and (all($settings.models | to_entries[]
-        | select(.key != "qwen4-35b-a3b:q8" and (.value.cmd | contains("/bin/llama-server")));
+        | select(.value.cmd | contains("/bin/llama-server"));
         [.value.cmd | split("\n")[] | select(startswith("--load-mode "))] == ["--load-mode dio"]))
       and ($settings.models["qwen3.5-4b:camera-q8"].ttl == 0)
       and ($settings.models["qwen3.5-4b:camera-q8"].cmd | contains("--hf-repo unsloth/Qwen3.5-4B-GGUF:Q8_0"))
@@ -68,15 +46,6 @@ nix eval --json --no-write-lock-file \
           and (.proxy == "http://127.0.0.1:${PORT}")
           and (.capabilities == {in: ["text", "image"], out: ["text"], context: 262144, tools: true})
           and (all($settings.groups[]; .members | index($id) | not)))
-      and ($settings.models["qwen4-35b-a3b:strata-ultra"] as $m
-        | ($m.cmd | split("\n")) as $args
-        | ($args[0] | test("/[^/]+-strata-qwen4-[^/]+/bin/strata-server$"))
-          and (["--engine strata", "--host 127.0.0.1", "--port ${PORT}", "--no-api-key"] - $args == [])
-          and ($m.cmd | contains("-strata-qwen4-ultra.json"))
-          and ($m.proxy == "http://127.0.0.1:${PORT}")
-          and ($m.capabilities == {in: ["text", "image"], out: ["text"], context: 262144, tools: true})
-          and (all($settings.groups[]; .members | index("qwen4-35b-a3b:strata-ultra") | not))
-          and ($settings.hooks.on_startup.preload | index("qwen4-35b-a3b:strata-ultra") | not))
       # Chat-only models: text capabilities without the tools key (no agentic use).
       and ($settings.models["gemma-4-12b:q8"].capabilities == {in: ["text"], out: ["text"], context: 131072})
       and ($settings.models["gemma-4-12b:q8"].cmd | contains("--hf-repo unsloth/gemma-4-12b-it-GGUF:Q8_0"))
@@ -90,7 +59,7 @@ nix eval --json --no-write-lock-file \
           and ($m.cmd | contains("--spec-type draft-dflash")))
       and all(
         ["nemotron-3.5-bolt-74b-a9b:q4", "unsloth/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-GGUF:UD-Q4_K_XL"],
-        ["muse-glimmer-30b:q8", "unsloth/Muse-Glimmer-30B-GGUF:Q8_0"];
+        ["muse-glimmer-1.5-30b:q8", "unsloth/Muse-Glimmer-1.5-30B-GGUF:Q8_0"];
         .[1] as $repo
         | $settings.models[.[0]]
         | (.capabilities.in == ["text", "image"])

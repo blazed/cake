@@ -329,102 +329,6 @@ let
             };
           }
           {
-            id = "qwen3.8-27b:rvn-ara-q8";
-            name = "Qwen3.8 27B RVN ARA Q8";
-            reasoning = true;
-            thinkingLevelMap = {
-              minimal = null;
-              low = "low";
-              medium = "medium";
-              high = null;
-              xhigh = "xhigh";
-              max = null;
-            };
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 262144;
-            maxTokens = 32768;
-            cost = {
-              input = 0;
-              output = 0;
-              cacheRead = 0;
-              cacheWrite = 0;
-            };
-            compat = {
-              thinkingFormat = "chat-template";
-              chatTemplateKwargs = {
-                enable_thinking = {
-                  "$var" = "thinking.enabled";
-                };
-                reasoning_effort = {
-                  "$var" = "thinking.effort";
-                };
-                preserve_thinking = true;
-              };
-            };
-          }
-          {
-            id = "qwen3.8-27b:rvn-ara-q6";
-            name = "Qwen3.8 27B RVN ARA Q6";
-            reasoning = true;
-            thinkingLevelMap = {
-              minimal = null;
-              low = "low";
-              medium = "medium";
-              high = null;
-              xhigh = "xhigh";
-              max = null;
-            };
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 262144;
-            maxTokens = 32768;
-            cost = {
-              input = 0;
-              output = 0;
-              cacheRead = 0;
-              cacheWrite = 0;
-            };
-            compat = {
-              thinkingFormat = "chat-template";
-              chatTemplateKwargs = {
-                enable_thinking = {
-                  "$var" = "thinking.enabled";
-                };
-                reasoning_effort = {
-                  "$var" = "thinking.effort";
-                };
-                preserve_thinking = true;
-              };
-            };
-          }
-          {
-            id = "qwen4-35b-a3b:strata-ultra";
-            name = "Qwen4 35B A3B Ultra (Strata)";
-            reasoning = true;
-            thinkingLevelMap = {
-              minimal = "low";
-              medium = "high";
-              xhigh = "xhigh";
-            };
-            input = [
-              "text"
-              "image"
-            ];
-            contextWindow = 262144;
-            maxTokens = 32768;
-            cost = {
-              input = 0;
-              output = 0;
-              cacheRead = 0;
-              cacheWrite = 0;
-            };
-          }
-          {
             # Served by the Strata engine behind llama-swap (see profiles/ai.nix).
             id = "qwen3.8-flash-next:ud-iq4-xs";
             name = "Qwen3.8 Flash Next UD-IQ4_XS (Strata)";
@@ -504,11 +408,14 @@ let
             };
           }
           {
-            id = "muse-glimmer-30b:q8";
-            name = "Muse Glimmer 30B Q8";
+            id = "muse-glimmer-1.5-30b:q8";
+            name = "Muse Glimmer 1.5 30B Q8";
             reasoning = true;
-            # Thinking cannot be switched off: effort "none" still reasons.
-            thinkingLevelMap.off = null;
+            thinkingLevelMap = {
+              off = null;
+              minimal = null;
+              xhigh = "xhigh";
+            };
             input = [
               "text"
               "image"

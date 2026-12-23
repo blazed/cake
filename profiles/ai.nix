@@ -212,9 +212,7 @@ in
         # quantized V cache causes on gfx1151).
         mkModel =
           {
-            hf ? null,
-            modelUrl ? null,
-            modelPath ? null,
+            hf,
             kv,
             ctx ? 262144,
             batchSize ? 4096,
@@ -223,7 +221,6 @@ in
             extraArgs ? [ ],
             mtp ? false,
             flashAttention ? true,
-            loadMode ? "dio",
             thinking ? true,
             chatTemplateFile ? null,
             reasoningFormat ? null,
@@ -242,15 +239,7 @@ in
               [
                 llama-server
                 "--host ::1"
-              ]
-              ++ lib.optionals (hf != null) [
                 "--hf-repo ${hf}"
-              ]
-              ++ lib.optionals (modelUrl != null) [
-                "--model ${modelPath}"
-                "--model-url ${modelUrl}"
-              ]
-              ++ [
                 "--port \${PORT}"
               ]
               ++ lib.optionals (lora != null) [
@@ -277,7 +266,7 @@ in
                 "-fa ${if flashAttention then "on" else "off"}"
                 "--cache-type-k ${kv}"
                 "--cache-type-v ${kv}"
-                "--load-mode ${loadMode}"
+                "--load-mode dio"
               ]
               ++ sampling
               ++ [
@@ -292,13 +281,10 @@ in
               ++ lib.optionals (reasoningFormat != null) [
                 "--reasoning-format ${reasoningFormat}"
               ]
-              ++ lib.optionals mtp (
-                lib.optional (modelPath != null) "--spec-draft-model ${modelPath}"
-                ++ [
-                  "--spec-type draft-mtp"
-                  "--spec-draft-n-max 2"
-                ]
-              )
+              ++ lib.optionals mtp [
+                "--spec-type draft-mtp"
+                "--spec-draft-n-max 2"
+              ]
               ++ lib.optionals thinking [
                 "--reasoning-preserve"
                 "--chat-template-kwargs '{\"preserve_thinking\":true}'"
@@ -367,10 +353,10 @@ in
             ];
             extraArgs = [ "--spec-type draft-dflash" ];
           };
-          "muse-glimmer-30b:q8" = mkModel {
-            hf = "unsloth/Muse-Glimmer-30B-GGUF:Q8_0";
-            name = "Muse Glimmer 30B Q8";
-            description = "Muse Glimmer 30B dense agentic model with image input.";
+          "muse-glimmer-1.5-30b:q8" = mkModel {
+            hf = "unsloth/Muse-Glimmer-1.5-30B-GGUF:Q8_0";
+            name = "Muse Glimmer 1.5 30B Q8";
+            description = "Muse Glimmer 1.5 30B dense agentic model with image input.";
             # llama.cpp auto-loads the matching projector and dflash drafter from this HF repo.
             vision = true;
             tools = true;
@@ -380,94 +366,10 @@ in
               "--temp 1.0"
               "--top-p 0.95"
               "--top-k 64"
+              "--min-p 0.0"
             ];
             extraArgs = [ "--spec-type draft-dflash" ];
           };
-          "qwen4-35b-a3b:q8" = mkModel {
-            # https://unsloth.ai/docs/models/qwen4
-            # llama.cpp auto-loads the matching vision projector from this repo.
-            hf = "unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL";
-            name = "Qwen4 35B A3B UD-Q8_K_XL";
-            description = "Qwen4 35B MoE with image input, tool calling and MTP.";
-            vision = true;
-            tools = true;
-            kv = "q8_0";
-            mtp = true;
-            # Read the engram from disk on demand instead of keeping it resident.
-            loadMode = "mmap";
-            extraArgs = [
-              "--lazy-mode on"
-              "-ot per_layer_token_embd=CPU"
-            ];
-            sampling = [
-              "--temp 1.0"
-              "--top-p 0.95"
-              "--top-k 20"
-              "--min-p 0.0"
-            ];
-          };
-          "qwen4-35b-a3b:strata-ultra" =
-            let
-              id = "qwen4-35b-a3b:strata-ultra";
-              data = "${strataData}/qwen4-ultra"; # Staging: profiles/strata-qwen4.md
-              context = 262144;
-              source = "https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata/resolve/be0314cb8e869650794a139c336a62af475ec561";
-              mtp = pkgs.fetchurl {
-                url = "${source}/Qwen4-35B-A3B-MTP-ptq-e45bb9529f2e.strata";
-                hash = "sha256-MyUcSw03x/HargcMhdJ2NjEKCXpzU/VZX26RFKRjIkg=";
-              };
-              vision = pkgs.fetchurl {
-                url = "${source}/Qwen4-35B-A3B-Vision.strata";
-                hash = "sha256-lQzxkk9wzHAi13qGCOJTBEHId8RmgJVXE5Le058gBbA=";
-              };
-              runConfig = pkgs.writeText "strata-qwen4-ultra.json" (
-                builtins.toJSON {
-                  exe = lib.getExe' pkgs.strata-qwen4 "strata-q4-lite";
-                  args = [
-                    "--model"
-                    "${data}/Qwen4-35B-A3B-Ultra.strata"
-                    "--ple-gguf"
-                    "${data}/Qwen4-35B-A3B-PLE-Q8_0.gguf"
-                    "--max-ctx"
-                    (toString context)
-                    "--vision"
-                    "${vision}"
-                    # No GPU memory reserved for the image encoder alongside Frigate.
-                    "--vision-device"
-                    "cpu"
-                  ];
-                  tokenizer = "${pkgs.strata-qwen4}/share/strata/tokenizer";
-                  model_name = id;
-                  backend = "hip";
-                  arch = "qwen4exp_q4_lite";
-                  qwen4_mtp = "${mtp}";
-                  qwen4_mtp_mode = "on";
-                  allowed_hosts = strataAllowedHosts;
-                }
-              );
-            in
-            {
-              name = "Qwen4 35B A3B Ultra (Strata)";
-              description = "Qwen4 Ultra on Strata HIP with Q8 Engram, MTP, image input, and tool calling.";
-              cmd = lib.concatStringsSep "\n" [
-                (lib.getExe pkgs.strata-qwen4)
-                "--engine strata"
-                "--config ${runConfig}"
-                "--host 127.0.0.1"
-                "--port \${PORT}"
-                "--no-api-key"
-              ];
-              proxy = "http://127.0.0.1:\${PORT}";
-              capabilities = {
-                "in" = [
-                  "text"
-                  "image"
-                ];
-                out = [ "text" ];
-                inherit context;
-                tools = true;
-              };
-            };
           "qwen3.8-27b:q8" = mkModel {
             hf = "unsloth/Qwen3.8-27B-GGUF:Q8_0";
             name = "Qwen3.8 27B Q8";
@@ -487,46 +389,6 @@ in
               "--min-p 0.0"
             ];
             mtp = true;
-          };
-          "qwen3.8-27b:rvn-ara-q8" = mkModel {
-            modelUrl = "https://huggingface.co/0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF/resolve/main/RVN-Q8_0-multilingual-mtp.gguf";
-            modelPath = "/var/cache/llama-swap/RVN-Q8_0-multilingual-mtp.gguf";
-            name = "Qwen3.8 27B RVN ARA Q8";
-            imageMinTokens = 1024;
-            description = "RVN ARA Qwen3.8 27B with image input support.";
-            mmproj = qwenMmproj;
-            chatTemplateFile = qwenChatTemplate;
-            reasoningFormat = "deepseek";
-            vision = true;
-            tools = true;
-            kv = "q8_0";
-            mtp = true;
-            sampling = [
-              "--temp 1.0"
-              "--top-p 0.95"
-              "--top-k 20"
-              "--min-p 0.0"
-            ];
-          };
-          "qwen3.8-27b:rvn-ara-q6" = mkModel {
-            modelUrl = "https://huggingface.co/0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF/resolve/main/RVN-Q6_K-multilingual-mtp.gguf";
-            modelPath = "/var/cache/llama-swap/RVN-Q6_K-multilingual-mtp.gguf";
-            name = "Qwen3.8 27B RVN ARA Q6";
-            imageMinTokens = 1024;
-            description = "RVN ARA Qwen3.8 27B with image input support.";
-            mmproj = qwenMmproj;
-            chatTemplateFile = qwenChatTemplate;
-            reasoningFormat = "deepseek";
-            vision = true;
-            tools = true;
-            kv = "f16";
-            mtp = true;
-            sampling = [
-              "--temp 1.0"
-              "--top-p 0.95"
-              "--top-k 20"
-              "--min-p 0.0"
-            ];
           };
           "qwen3.5-4b:camera-q8" = mkModel {
             # llama.cpp auto-loads the matching projector from this HF repo.
