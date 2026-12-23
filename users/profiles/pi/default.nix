@@ -18,7 +18,6 @@ let
     "npm:@vanillagreen/pi-tool-renderer@2.0.16"
     "npm:pi-blackhole@0.6.0"
     "npm:pi-claude-bridge@0.13.4"
-    "npm:pi-commandcode-provider@0.8.12"
     "npm:pi-web-access@0.49.0"
     (toString (import ./subagents.nix { inherit pkgs; }))
   ];
@@ -32,12 +31,9 @@ let
       "claude-bridge/claude-fable-5-2"
       "claude-bridge/claude-opus-5-6"
       "claude-bridge/claude-sonnet-5-6"
-      "commandcode/Qwen/Qwen4-Max"
-      "commandcode/deepseek/deepseek-v4.1-flash"
-      "commandcode/minimax/minimax-m4"
-      "commandcode/moonshotai/Kimi-K3.1-Pro"
-      "commandcode/z-ai/glm-5.3-flash"
-      "commandcode/zai-org/GLM-5.3"
+    ]
+    ++ map (model: "commandcode/${model.id}") models.providers.commandcode.models
+    ++ [
       "openai-codex/gpt-6-luna"
       "openai-codex/gpt-6.1-terra"
       "openai-codex/gpt-6.2-sol"
@@ -179,6 +175,107 @@ let
     providers = {
       anthropic = {
         modelOverrides."claude-fable-5-1".headers."user-agent" = "claude-cli/2.1.258";
+      };
+      commandcode = {
+        name = "Command Code";
+        baseUrl = "https://api.commandcode.ai/provider/v1";
+        api = "openai-completions";
+        apiKey = "!${pkgs.coreutils}/bin/cat /run/agenix/command-code-api-key";
+        compat = {
+          sendSessionAffinityHeaders = true;
+          supportsStore = false;
+          supportsDeveloperRole = false;
+          supportsReasoningEffort = true;
+          maxTokensField = "max_tokens";
+        };
+        models =
+          let
+            defaults = {
+              reasoning = true;
+              thinkingLevelMap = {
+                minimal = null;
+                medium = null;
+                max = "max";
+              };
+              input = [
+                "text"
+                "image"
+              ];
+              contextWindow = 1000000;
+              maxTokens = 65536;
+            };
+          in
+          map (model: defaults // model) [
+            {
+              id = "Qwen/Qwen4-Max";
+              thinkingLevelMap = {
+                minimal = null;
+                medium = null;
+                xhigh = "xhigh";
+              };
+              cost = {
+                input = 1.5;
+                output = 4.5;
+                cacheRead = 0.075;
+                cacheWrite = 1.875;
+              };
+            }
+            {
+              id = "deepseek/deepseek-v4.1-flash";
+              # Static off-peak estimate; Command Code doubles DeepSeek rates at peak times.
+              cost = {
+                input = 0.15;
+                output = 0.6;
+                cacheRead = 0.003;
+                cacheWrite = 0;
+              };
+            }
+            {
+              id = "minimax/minimax-m4";
+              thinkingLevelMap = {
+                minimal = null;
+                xhigh = "xhigh";
+                max = "max";
+              };
+              cost = {
+                input = 0.8;
+                output = 3.1;
+                cacheRead = 0.05;
+                cacheWrite = 0;
+              };
+            }
+            {
+              id = "moonshotai/Kimi-K3.1-Pro";
+              contextWindow = 1048576;
+              cost = {
+                input = 2;
+                output = 10;
+                cacheRead = 0.2;
+                cacheWrite = 0;
+              };
+            }
+            {
+              id = "z-ai/glm-5.3-flash";
+              contextWindow = 1048576;
+              maxTokens = 131072;
+              cost = {
+                input = 0.15;
+                output = 0.5;
+                cacheRead = 0.03;
+                cacheWrite = 0;
+              };
+            }
+            {
+              id = "zai-org/GLM-5.3";
+              input = [ "text" ];
+              cost = {
+                input = 1.4;
+                output = 4.4;
+                cacheRead = 0.26;
+                cacheWrite = 0;
+              };
+            }
+          ];
       };
       "local-ai" = {
         baseUrl = "https://ai.tailef5cf.ts.net/v1";

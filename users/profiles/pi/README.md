@@ -72,6 +72,27 @@ The revision is the **parent** of the new working copy. The command refuses
 existing destinations. Follow the [JJ worker workflow](../agents/skills/jj-todo/references/parallel-agents.md)
 to select a task and route the worker to the returned `path`.
 
+## Command Code
+
+Pi reads the Command Code API key from `/run/agenix/command-code-api-key`
+at request time, including in jailed sessions. From the repository root, create
+or rotate the secret with the raw API key as the only line:
+
+```nu
+cd secrets
+agenix -e command-code-api-key.age
+```
+
+Include the encrypted file in the flake before rebuilding Amelia, Diana or
+Nicolina. If you previously signed in through `pi-commandcode-provider`, use
+`/logout` for Command Code before switching. The stored extension login takes
+precedence and cannot be used by the native provider. Restart Pi after switching.
+
+The picker and subagent allowlists use the same model list. Check the
+[provider catalog](https://api.commandcode.ai/provider/v1/models) for Chat
+Completions support and context limits when updating it. Prices are static
+estimates; DeepSeek uses off-peak rates.
+
 ## Validation
 
 Offline regression tests use temporary colocated JJ repositories and a local
