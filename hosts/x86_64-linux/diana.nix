@@ -42,6 +42,10 @@
       file = ../../secrets/anthropic-api-key.age;
       owner = "${toString adminUser.uid}";
     };
+    command-code-api-key = {
+      file = ../../secrets/command-code-api-key.age;
+      owner = "${toString adminUser.uid}";
+    };
     exa-api-key = {
       file = ../../secrets/exa-api-key.age;
       owner = "${toString adminUser.uid}";

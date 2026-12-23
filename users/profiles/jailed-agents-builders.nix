@@ -144,6 +144,7 @@ let
           ${cu}/install -d -m 0700 "$HOME/.pi/tmp"
           RUNTIME_ARGS+=(--setenv TMPDIR "$HOME/.pi/tmp")
         '')
+        (c.try-readonly (c.noescape "/run/agenix/command-code-api-key"))
         (c.try-readonly (c.noescape "/run/agenix/exa-api-key"))
       ];
     };
