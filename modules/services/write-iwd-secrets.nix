@@ -36,8 +36,9 @@ in
             SSID="$(basename "$file" .psk)"
             PreSharedKey="$(jq -r ".\"$file\".PreSharedKey" "$SECRETS")"
             Passphrase="$(jq -r ".\"$file\".Passphrase" "$SECRETS")"
-            if echo -n "$SSID" | grep -vq '^[a-zA-Z_0-9-]' >/dev/null; then
-              file="=$(echo -n "$SSID" | od -A n -t x1 | sed 's| *||g').psk"
+            # iwd requires hex names for SSIDs outside [A-Za-z0-9 _-].
+            if printf '%s' "$SSID" | LC_ALL=C grep -q '[^a-zA-Z0-9 _-]'; then
+              file="=$(printf '%s' "$SSID" | od -A n -v -t x1 | tr -d ' \n').psk"
             fi
             echo Writing wifi network secrets to /var/lib/iwd/"$file"
             cat<<EOF>/var/lib/iwd/"$file"
