@@ -15,7 +15,7 @@ let
   thirdPartyPackages = [
     "git:github.com/edxeth/pi-context@e689edc90a3a45015900352479ea1cf23720c5bc"
     "npm:@juicesharp/rpiv-ask-user-question@2.16.0"
-    "npm:@vanillagreen/pi-tool-renderer@2.0.16"
+    "npm:@vanillagreen/pi-tool-renderer@2.1.0"
     "npm:pi-claude-bridge@0.13.4"
     "npm:pi-compaction-recall@0.4.0"
     "npm:pi-web-access@0.49.0"
