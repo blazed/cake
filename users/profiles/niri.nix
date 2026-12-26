@@ -1,26 +1,10 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
 }:
 let
-  call = pkgs.lib.flip import {
-    inherit
-      inputs
-      kdl
-      docs
-      binds
-      settings
-      ;
-    inherit (pkgs) lib;
-  };
-  kdl = call "${inputs.niri}/kdl.nix";
-  binds = call "${inputs.niri}/binds.nix";
-  docs = call "${inputs.niri}/docs.nix";
-  settings = call "${inputs.niri}/settings.nix";
-
   xcursor_theme = config.gtk.cursorTheme.name;
 
   extraConfig = pkgs.writeText "extra-niri-config" ''
@@ -58,21 +42,12 @@ in
   ];
 
   programs.niri = {
-    package = (pkgs.extend (_final: prev: {
-      # shortcut-debt: drop this compatibility recipe when niri-flake supports current libdisplay-info.
-      libdisplay-info_0_2 = prev.callPackage
-        "${inputs.niri.inputs.nixpkgs}/pkgs/by-name/li/libdisplay-info/0.2.nix"
-        { };
-    })).niri-unstable;
+    package = pkgs.niri-unstable;
     enable = true;
 
-    config = kdl.serialize.nodes (settings.render config.programs.niri.settings) + ''
-
-
-      include "${extraConfig}"
-    '';
-
     settings = {
+      includes = lib.mkAfter [ "${extraConfig}" ];
+
       input = {
         keyboard = {
           xkb = {
