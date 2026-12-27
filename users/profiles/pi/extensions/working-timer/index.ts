@@ -1,7 +1,7 @@
 /**
  * Working timer extension for Pi.
  *
- * Adds elapsed time to the TUI working message and animates a spinner in the
+ * Adds elapsed time to the TUI working message and shows a static marker in the
  * terminal title while the coordinator or its subagents are working.
  */
 
@@ -10,8 +10,6 @@ import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-c
 import { truncateToWidth, type Component, type TUI } from "@earendil-works/pi-tui";
 
 const SUMMARY_WIDGET_KEY = "working-timer-summary";
-const TITLE_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-const TITLE_INTERVAL_MS = 80;
 
 // Edxeth publishes this getter across extension module graphs (nested-lifecycle.ts).
 const SUBAGENT_COUNT = Symbol.for("pi-subagents/running-subagent-count");
@@ -52,9 +50,8 @@ export function createWorkingTimerExtension(dependencies: WorkingTimerDependenci
   const stopTimer = dependencies.clearInterval ?? globalThis.clearInterval;
   let startedAt: number | null = null;
   let messageTimer: ReturnType<typeof setInterval> | null = null;
-  let titleTimer: ReturnType<typeof setInterval> | null = null;
-  let idleTimer: ReturnType<typeof setInterval> | null = null;
-  let titleFrame = 0;
+  let subagentTimer: ReturnType<typeof setInterval> | null = null;
+  let lastCount = 0;
 
   const clearTimer = (): void => {
     if (messageTimer !== null) {
@@ -63,32 +60,17 @@ export function createWorkingTimerExtension(dependencies: WorkingTimerDependenci
     }
   };
 
-  const clearTitleTimer = (): void => {
-    if (titleTimer !== null) {
-      stopTimer(titleTimer);
-      titleTimer = null;
-    }
-  };
-
   const setMessage = (ctx: ExtensionContext): void => {
     if (ctx.mode !== "tui" || startedAt === null) return;
-    ctx.ui.setWorkingMessage(`Working... (${formatElapsed(now() - startedAt)})`);
+    // shortcut-debt: Avoid the "Working..." prefix until pi-tool-renderer fixes its alignment redraw loop.
+    ctx.ui.setWorkingMessage(`Working (${formatElapsed(now() - startedAt)})`);
   };
 
-  const updateTitle = (pi: ExtensionAPI, ctx: ExtensionContext, shutdown = false): void => {
-    const count = shutdown ? 0 : runningSubagents();
-    if (startedAt === null && count === 0) {
-      clearTitleTimer();
-      titleFrame = 0;
-      ctx.ui.setTitle(getBaseTitle(pi));
-      return;
-    }
-
-    const frame = TITLE_FRAMES[titleFrame % TITLE_FRAMES.length] ?? TITLE_FRAMES[0];
+  const updateTitle = (pi: ExtensionAPI, ctx: ExtensionContext, count = runningSubagents()): void => {
+    lastCount = count;
+    const marker = startedAt !== null || count > 0 ? "● " : "";
     const suffix = count ? ` [${count} agent${count === 1 ? "" : "s"}]` : "";
-    ctx.ui.setTitle(`${frame} ${getBaseTitle(pi)}${suffix}`);
-    titleFrame++;
-    titleTimer ??= startTimer(() => updateTitle(pi, ctx), TITLE_INTERVAL_MS);
+    ctx.ui.setTitle(`${marker}${getBaseTitle(pi)}${suffix}`);
   };
 
   const setWorkedSummary = (ctx: ExtensionContext, elapsedMs: number): void => {
@@ -122,7 +104,7 @@ export function createWorkingTimerExtension(dependencies: WorkingTimerDependenci
     if (ctx.mode !== "tui") return;
 
     ctx.ui.setWorkingMessage();
-    updateTitle(pi, ctx, shutdown);
+    updateTitle(pi, ctx, shutdown ? 0 : runningSubagents());
     if (shutdown) ctx.ui.setWidget(SUMMARY_WIDGET_KEY, undefined);
     else if (elapsedMs !== null) setWorkedSummary(ctx, elapsedMs);
   };
@@ -131,16 +113,17 @@ export function createWorkingTimerExtension(dependencies: WorkingTimerDependenci
     // A resume from /subagents can start a child without a coordinator turn.
     pi.on("session_start", (_event, ctx) => {
       if (ctx.mode !== "tui" || typeof Reflect.get(globalThis, SUBAGENT_COUNT) !== "function") return;
-      idleTimer = startTimer(() => {
-        if (titleTimer === null && runningSubagents() > 0) updateTitle(pi, ctx);
+      subagentTimer = startTimer(() => {
+        const count = runningSubagents();
+        if (count !== lastCount) updateTitle(pi, ctx, count);
       }, 1000);
-      idleTimer.unref();
+      subagentTimer.unref();
     });
     pi.on("agent_start", (_event, ctx) => start(pi, ctx));
     pi.on("agent_settled", (_event, ctx) => stop(pi, ctx, false));
     pi.on("session_shutdown", (_event, ctx) => {
-      if (idleTimer !== null) stopTimer(idleTimer);
-      idleTimer = null;
+      if (subagentTimer !== null) stopTimer(subagentTimer);
+      subagentTimer = null;
       stop(pi, ctx, true);
     });
   };

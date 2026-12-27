@@ -251,7 +251,7 @@ test("JJ footer keeps an empty merge revision instead of mixing multiple parents
   }
 });
 
-test("working timer spans repeated agent starts and animates the title", () => {
+test("working timer spans repeated agent starts with a static title", () => {
   let now = 1_000;
   let intervalCallback: (() => void) | undefined;
   let titleWrites: string[] = [];
@@ -300,12 +300,12 @@ test("working timer spans repeated agent starts and animates the title", () => {
   now = 7_000;
   handlers.get("agent_settled")?.({}, ctx);
   
-  assert.equal(titleWrites[0]?.startsWith("⠋ π - test - "), true);
-  assert.equal(titleWrites[1]?.startsWith("⠙ π - test - "), true);
-  assert.equal(titleWrites[2]?.startsWith("π - test - "), true);
-  assert.equal(messages.includes("Working... (4s)"), true);
+  assert.equal(titleWrites[0]?.startsWith("● π - test - "), true);
+  assert.equal(titleWrites.length, 2);
+  assert.equal(titleWrites[1]?.startsWith("π - test - "), true);
+  assert.equal(messages.includes("Working (4s)"), true);
   assert.equal(messages.at(-1), undefined);
-  assert.equal(clears, 2);
+  assert.equal(clears, 1);
   const widgetFactory = widgets.get("working-timer-summary") as (
     tui: unknown,
     theme: { fg: (_role: string, text: string) => string },
@@ -316,9 +316,9 @@ test("working timer spans repeated agent starts and animates the title", () => {
   now = 8_000;
   handlers.get("agent_start")?.({}, ctx);
   handlers.get("session_shutdown")?.({}, ctx);
-  assert.equal(titleWrites[3]?.startsWith("⠋ π - test - "), true);
-  assert.equal(titleWrites[4]?.startsWith("π - test - "), true);
-  assert.equal(clears, 4);
+  assert.equal(titleWrites[2]?.startsWith("● π - test - "), true);
+  assert.equal(titleWrites[3]?.startsWith("π - test - "), true);
+  assert.equal(clears, 2);
   assert.equal(widgets.get("working-timer-summary"), undefined);
 });
 
@@ -369,21 +369,21 @@ test("title tracks live subagents independently of coordinator timing", (t) => {
   handlers.get("session_start")!();
   handlers.get("agent_start")!();
   count = 2;
-  t.mock.timers.tick(80);
+  t.mock.timers.tick(1000);
   assert.match(titles.at(-1)!, /\[2 agents\]$/);
   handlers.get("agent_settled")!();
   assert.equal(messages.at(-1), undefined);
-  const before = titles.at(-1);
-  t.mock.timers.tick(80);
-  assert.notEqual(titles.at(-1), before);
+  const before = titles.length;
+  t.mock.timers.tick(5000);
+  assert.equal(titles.length, before);
   count = 1;
-  t.mock.timers.tick(80);
+  t.mock.timers.tick(1000);
   assert.match(titles.at(-1)!, /\[1 agent\]$/);
 
   handlers.get("agent_start")!();
   count = 0;
-  t.mock.timers.tick(80);
-  assert.match(titles.at(-1)!, /^\p{Script=Braille} π - test - /u);
+  t.mock.timers.tick(1000);
+  assert.match(titles.at(-1)!, /^● π - test - /);
   handlers.get("agent_settled")!();
   const idle = titles.at(-1);
   assert.match(idle!, /^π - test - /);
@@ -393,7 +393,7 @@ test("title tracks live subagents independently of coordinator timing", (t) => {
   assert.match(titles.at(-1)!, /\[1 agent\]$/);
   assert.equal(messages.at(-1), undefined);
   count = 0;
-  t.mock.timers.tick(80);
+  t.mock.timers.tick(1000);
   assert.equal(titles.at(-1), idle);
   count = 1;
   t.mock.timers.tick(1000);
