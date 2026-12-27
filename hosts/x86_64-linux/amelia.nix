@@ -1,8 +1,34 @@
 {
   adminUser,
   config,
+  pkgs,
   ...
 }:
+let
+  chargeLimit = pkgs.writeShellScript "charge-limit" ''
+    set -eu
+    threshold=/sys/class/power_supply/BAT1/charge_control_end_threshold
+    online=/sys/class/power_supply/ACAD/online
+    if [[ $1 == toggle && $(<"$threshold") != 100 && $(<"$online") == 1 ]]; then
+      echo 100 > "$threshold"
+      # An unplug event may have raced the write.
+      if [[ $(<"$online") == 1 ]]; then exit 0; fi
+    fi
+    echo 80 > "$threshold"
+  '';
+  toggleCharge = pkgs.writeShellScript "toggle-full-charge" ''
+    notify=${pkgs.libnotify}/bin/notify-send
+    if ! /run/wrappers/bin/sudo -n ${chargeLimit} toggle; then
+      "$notify" -u critical "Could not change battery charge limit"
+    elif [[ $(</sys/class/power_supply/BAT1/charge_control_end_threshold) == 100 ]]; then
+      "$notify" "Charging to 100% until unplugged or restarted"
+    elif [[ $(</sys/class/power_supply/ACAD/online) == 0 ]]; then
+      "$notify" "Charge limit: 80%" "Plug in before enabling a full charge."
+    else
+      "$notify" "Charge limit restored to 80%"
+    fi
+  '';
+in
 {
   publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHFFeGviKto0uzeSJBZglLrAQmpwGqIQie61A6MqmiOT";
 
@@ -19,6 +45,34 @@
     ../../profiles/state.nix
     ../../profiles/tailscale.nix
     ../../profiles/zram.nix
+  ];
+
+  systemd.services.charge-limit = {
+    description = "Restore the 80% battery charge limit";
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${chargeLimit} reset";
+    };
+  };
+  services.udev.extraRules = ''
+    ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ACAD", ENV{POWER_SUPPLY_ONLINE}=="0", RUN+="${chargeLimit} reset"
+  '';
+  security.sudo.extraRules = [
+    {
+      users = [ adminUser.name ];
+      runAs = "root";
+      commands = [
+        {
+          command = "${chargeLimit} toggle";
+          options = [
+            "NOPASSWD"
+            "NOSETENV"
+          ];
+        }
+      ];
+    }
   ];
 
   greeter.defaultSession = "niri";
@@ -58,6 +112,14 @@
       imports = [
         ../../users/profiles/workstation.nix
       ];
+      programs.dank-material-shell.settings.batteryChargeLimit = 80;
+      xdg.desktopEntries.toggle-full-charge = {
+        name = "Toggle Full Charge";
+        comment = "Allow charging to 100% until unplugged, or restore the 80% limit";
+        icon = "battery-full-charging";
+        exec = "${toggleCharge}";
+        categories = [ "Utility" ];
+      };
       programs.git.settings.user.signingKey = config.age.secrets.id_ed25519.path;
       programs.jujutsu.settings.signing = {
         behavior = "own";
