@@ -34,7 +34,6 @@ in
     ./dank-material-shell.nix
     ./faugus.nix
     ./flatpak.nix
-    ./lutris.nix
     ./niri.nix
     ./obs.nix
     ./sway.nix
