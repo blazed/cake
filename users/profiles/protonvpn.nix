@@ -27,6 +27,8 @@ in
   systemd.user.services.protonvpn-network = lib.mkIf amelia {
     Unit = {
       Description = "Start Proton VPN away from trusted Wi-Fi";
+      # Niri exports WAYLAND_DISPLAY before this target is reached.
+      After = [ "graphical-session.target" ];
       PartOf = [ "graphical-session.target" ];
     };
     Install.WantedBy = [ "graphical-session.target" ];
