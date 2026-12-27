@@ -1,0 +1,33 @@
+--- main_widget.py
++++ main_widget.py
+@@ -157,11 +157,6 @@
+         """
+         if self._controller.user_logged_in:
+             self._display_vpn_widget()
+-            connect_once(
+-                self.vpn_widget,
+-                "vpn-widget-ready",
+-                self._controller.run_startup_actions
+-            )
+         else:
+             self._display_login_widget()
+         if not self._controller.passes_startup_checks():
+@@ -213,6 +208,10 @@
+         safe_signal_connect(login_widget, "user-logged-in", self._on_user_logged_in)
+         return login_widget
+ 
++    def _watch_vpn(self, _widget):
++        from proton.vpn.app.gtk.protonvpn_network import watch_vpn
++        watch_vpn(self._controller)
++
+     def _create_vpn_widget(self) -> VPNWidget:
+         vpn_widget = VPNWidget(
+             controller=self._controller,
+@@ -229,6 +228,7 @@
+         )
+         self._connected_signals.append((signal_id, vpn_widget))
+ 
++        connect_once(vpn_widget, "vpn-widget-ready", self._watch_vpn)
+         return vpn_widget
+ 
+     def _change_gradient_on_connection_state_change(self, _, state):
