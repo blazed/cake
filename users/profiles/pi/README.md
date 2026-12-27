@@ -72,6 +72,20 @@ The revision is the **parent** of the new working copy. The command refuses
 existing destinations. Follow the [JJ worker workflow](../agents/skills/jj-todo/references/parallel-agents.md)
 to select a task and route the worker to the returned `path`.
 
+## Codex Astra Persistent mode
+
+Select `openai-codex/gpt-6.3-astra` and run `/persistent` to toggle, or
+`/persistent on` / `/persistent off` while idle. Switching away from Astra,
+reloading or starting another session turns it off. Subagents do not inherit it.
+
+The extension uses Codex's `disabled` effort mapping, a local `clock_curr_time`
+tool and the Astra budget instructions from the Codex 0.180 catalog. Each task
+starts with a 24-hour deadline. Tool calls and retries share it; the next
+request after 12 hours renews the window. The footer shows the remaining time.
+This advisory budget can increase subscription usage. It is not a hard timeout
+or a scheduler: Pi still stops on a final answer or cancellation. Your ordinary
+thinking level is unchanged.
+
 ## Command Code
 
 Pi reads the Command Code API key from `/run/agenix/command-code-api-key`

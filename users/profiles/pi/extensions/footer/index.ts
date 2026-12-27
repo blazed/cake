@@ -319,7 +319,7 @@ function buildLine(
   const contextUsage = ctx.getContextUsage();
   const modelId = ctx.model?.id;
   const modelProvider = ctx.model?.provider;
-  const thinkingLevel = pi.getThinkingLevel() as string | undefined;
+  const thinkingLevel = footerData.getExtensionStatuses().has("persistent") ? undefined : pi.getThinkingLevel();
   const typedModel = ctx.model as { id?: string; provider?: string } | undefined;
   let activeQuotaTracker: QuotaTracker | null = null;
   for (const selection of quotaTrackers) {
