@@ -43,7 +43,14 @@ in
     aws-vault
     awscli2
     carapace
-    devenv
+    # devenv's Nix 2.35 fork needs libgit2 1.x, not nixComponents_git's 2.x.
+    (devenv.override {
+      nixVersions.nixComponents_git = nixVersions.nixComponents_git.overrideScope (
+        _: _: {
+          inherit (pkgs) libgit2;
+        }
+      );
+    })
     difftastic
     fzf
     go
