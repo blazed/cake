@@ -6,19 +6,23 @@
 }:
 let
   amelia = hostName == "amelia";
-  # The GTK app is single-instance and has no connect/disconnect command line.
-  # Install the network policy at its normal signed-in startup hook instead.
   app = pkgs.proton-vpn.overrideAttrs (old: {
-    postInstall = old.postInstall + ''
-      gtk=$out/${pkgs.python3.sitePackages}/proton/vpn/app/gtk
-      cp ${./protonvpn_network.py} "$gtk/protonvpn_network.py"
-      patch "$gtk/widgets/main/main_widget.py" < ${./protonvpn-network.patch}
-    '';
+    # Match the Python distribution name used by the metadata check.
+    pname = "proton-vpn-gtk-app";
+    # The GTK app is single-instance and has no connect/disconnect command line.
+    # Install the network policy at its normal signed-in startup hook instead.
+    postInstall =
+      old.postInstall
+      + lib.optionalString amelia ''
+        gtk=$out/${pkgs.python3.sitePackages}/proton/vpn/app/gtk
+        cp ${./protonvpn_network.py} "$gtk/protonvpn_network.py"
+        patch "$gtk/widgets/main/main_widget.py" < ${./protonvpn-network.patch}
+      '';
   });
   python = pkgs.python3.withPackages (p: [ p.pygobject3 ]);
 in
 {
-  home.packages = [ (if amelia then app else pkgs.proton-vpn) ];
+  home.packages = [ app ];
 
   systemd.user.services.protonvpn-network = lib.mkIf amelia {
     Unit = {
