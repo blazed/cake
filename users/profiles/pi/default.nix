@@ -51,6 +51,7 @@ let
       registerBatchTool = false;
       renderBashDiffs = true;
       renderMutationTools = true;
+      workingIndicator = "hidden";
     };
     theme = themeName;
   };
