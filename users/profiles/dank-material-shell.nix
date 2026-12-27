@@ -11,9 +11,12 @@ let
     # Upstream copies QML from a separate source during postInstall, not src.
     postInstall = (old.postInstall or "") + ''
       chmod u+w "$out/share/quickshell/dms/Services" \
+        "$out/share/quickshell/dms/Services/DgopService.qml" \
         "$out/share/quickshell/dms/Services/PrivacyService.qml"
       patch --directory="$out/share/quickshell/dms" --strip=1 \
         < ${../../patches/dms-sonar-mic-privacy.patch}
+      patch --directory="$out/share/quickshell/dms" --strip=1 \
+        < ${../../patches/dms-auto-gpu-monitoring.patch}
     '';
   });
   dmsIPC = "${dmsPackage}/bin/dms ipc call";

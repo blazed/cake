@@ -1,0 +1,14 @@
+--- a/Services/DgopService.qml
++++ b/Services/DgopService.qml
+@@ -861,6 +861,11 @@
+                     "temperature": gpu.temperature || 0
+                 }));
+             availableGpus = SysmonDevices.hostGpus(detectedGpus);
++            // Seed once so a manual switch-off survives subsequent polls.
++            if (!sessionGpuIdsSeeded && !SessionData.enabledGpuPciIds.length && availableGpus[0]?.pciId) {
++                sessionGpuIdsSeeded = true;
++                setGpuMonitoring(availableGpus[0].pciId, true);
++            }
+         }
+ 
+         // dgop fills state and stats only for the GPUs in gpuPciIds.
