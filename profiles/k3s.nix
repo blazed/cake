@@ -10,6 +10,12 @@
     ../profiles/tailscale.nix
   ];
 
+  # Linux 7.4 adds <module>.extra files to /sys/kernel/btf, which Cilium
+  # rejects as invalid module names, breaking all new pod networking on the node.
+  # shortcut-debt: 7.3 gets no fixes after EOL; drop this once the deployed
+  # Cilium release bundles the fix for https://github.com/cilium/ebpf/issues/2152.
+  boot.kernelPackages = lib.mkForce pkgs.linuxPackages_7_3;
+
   networking.firewall = {
     trustedInterfaces = [
       "lo"
