@@ -39,6 +39,19 @@ wezterm.on(
     local active_fg_color = "#a9a6ac"
     local inactive_fg_color = "#66646c"
 
+    -- A question in any split takes priority over completed work.
+    local alert_bg
+    for _, pane in ipairs(tab.panes) do
+      if pane.user_vars.PI_ALERT == "question" then
+        alert_bg = "#ebcb8b"
+        break
+      elseif pane.user_vars.PI_ALERT == "finished" then
+        alert_bg = "#a3be8c"
+      end
+    end
+    local title_bg = alert_bg or (tab.is_active and active_bg_color or inactive_bg_color)
+    local title_fg = alert_bg and "#2e3440" or (tab.is_active and active_fg_color or inactive_fg_color)
+
     local function get_color()
       if last then
         return tab_bg
@@ -53,8 +66,8 @@ wezterm.on(
           { Background = { Color = active_bg_color } },
           { Foreground = { Color = active_bg_color } },
           { Text = " " },
-          { Background = { Color = active_bg_color } },
-          { Foreground = { Color = active_fg_color } },
+          { Background = { Color = title_bg } },
+          { Foreground = { Color = title_fg } },
           { Text = (tostring(tab.tab_index + 1)) .. ": " .. title .. " " },
           { Background = { Color = get_color() } },
           { Foreground = { Color = active_bg_color } },
@@ -65,8 +78,8 @@ wezterm.on(
           { Background = { Color = active_bg_color } },
           { Foreground = { Color = inactive_bg_color } },
           { Text = solid_right_arrow },
-          { Background = { Color = active_bg_color } },
-          { Foreground = { Color = active_fg_color } },
+          { Background = { Color = title_bg } },
+          { Foreground = { Color = title_fg } },
           { Text = (tostring(tab.tab_index + 1)) .. ": " .. title .. " " },
           { Background = { Color = get_color() } },
           { Foreground = { Color = active_bg_color } },
@@ -79,8 +92,8 @@ wezterm.on(
           { Background = { Color = inactive_bg_color } },
           { Foreground = { Color = inactive_bg_color } },
           { Text = " " },
-          { Background = { Color = inactive_bg_color } },
-          { Foreground = { Color = inactive_fg_color } },
+          { Background = { Color = title_bg } },
+          { Foreground = { Color = title_fg } },
           { Text = (tostring(tab.tab_index + 1)) .. ": " .. title .. " " },
         }
       else
@@ -88,8 +101,8 @@ wezterm.on(
           { Background = { Color = inactive_bg_color } },
           { Foreground = { Color = inactive_bg_color } },
           { Text = " " },
-          { Background = { Color = inactive_bg_color } },
-          { Foreground = { Color = inactive_fg_color } },
+          { Background = { Color = title_bg } },
+          { Foreground = { Color = title_fg } },
           { Text = (tostring(tab.tab_index + 1)) .. ": " .. title .. " " },
           { Background = { Color = get_color() } },
           { Foreground = { Color = active_bg_color } },
@@ -102,6 +115,7 @@ wezterm.on(
 
 config.enable_wayland = true
 config.enable_kitty_keyboard = true
+config.notification_handling = "SuppressFromFocusedPane"
 config.enable_tab_bar = true
 config.use_fancy_tab_bar = false
 config.show_tabs_in_tab_bar = true
