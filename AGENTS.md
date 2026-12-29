@@ -1,63 +1,60 @@
-# cake agent guide
+# cake: blazed’s NixOS flake
 
-This repository contains **blazed's NixOS configurations**: flake-based NixOS infrastructure using Nix flakes, agenix, disko, home-manager, and JJ (Jujutsu).
+## Choose where to edit
 
-This file should stay durable. Prefer stable guidance and pointers to source-of-truth files over inventories that drift.
+Read nearby files and follow their style. Keep changes small and explicit.
 
-## Working principles
+- For one host, edit `hosts/<system>/<name>.nix`. See [host discovery](flake/hosts.nix)
+  before adding or renaming a host.
+- Group reusable system configuration in `profiles/`. Put low-level, composable
+  behavior in `modules/`. Follow the local module argument pattern, separate
+  `options` and `config` where applicable, and gate optional config with `lib.mkIf`.
+- For flake outputs, start at [flake.nix](flake.nix) and follow imports into
+  `flake/`. Use `follows` to deduplicate inputs where practical.
 
-- Read nearby files before editing and follow the existing style in that area.
-- Prefer small, explicit changes over broad refactors.
-- Put host-specific logic in `hosts/<system>/<name>.nix`; put reusable behavior in `profiles/` or `modules/`.
-- Do not edit generated files, caches, lock files, or secrets unless the user explicitly asks.
-- Run the narrowest useful validation for the change and report anything you could not run.
+Prefer `lib` helpers when they have a clear equivalent and match nearby code.
+Leave `system.stateVersion` unchanged unless the task calls for a migration.
+For multi-step work, use `jj-todo` to plan tasks as empty `[task:*]` commits.
 
-## Source-of-truth files
+## Protect local state
 
-- `flake.nix` and `flake/*.nix` define flake outputs, checks, packages, host discovery, and CI integration.
-- `Justfile` defines common operational commands. Verify recipes there before relying on them.
-- `statix.toml` defines Nix lint configuration.
-- `tests/` contains NixOS integration tests wired through flake checks.
+- Leave generated files, caches (`result`, `.direnv/`, `.devenv/`), lock files
+  and secrets untouched unless explicitly requested.
+- Use Nix tooling for `flake.lock` and agenix for `secrets/*.age`. Never edit
+  either by hand. Do not read or expose plaintext under `secrets/` unless
+  explicitly required for a local operation.
+- Check the [Justfile](Justfile) before running a recipe. `just build` defaults
+  to the remote flake; use `just build .` for the local checkout. `just test`
+  activates a system configuration. Do not use it for build-only validation.
 
-## Common validation
+## Validate the change
 
-Prefer current recipes from `Justfile` and flake outputs, but these are the usual checks:
+Run the narrowest check that exercises the change. Report what passed, what
+failed and what you skipped, including why a check was impractical or unsafe.
 
-```bash
-statix check .             # lint Nix files
-deadnix -f .               # find unused Nix code
-nix flake check --impure   # full check suite; --impure is required for devenv
-```
+- **Docs only:** verify links and examples against their sources. No build needed.
+- **Host, profile or module:** run `statix check .` and evaluate or build an
+  affected host when practical. See [statix.toml](statix.toml) for lint settings.
+  Use `deadnix -f .` to check for unused bindings.
+- **Integration tests:** find the check for the affected test in
+  [flake/checks.nix](flake/checks.nix). For example, to run the router test:
 
-Validation guidance:
+  ```nu
+  nix build --no-link .#checks.x86_64-linux.router
+  ```
 
-- Documentation-only changes usually do not need builds.
-- Nix module/profile/host changes usually warrant `statix check .` plus a focused eval/build when practical.
-- Broad flake, package, or test changes may warrant `nix flake check --impure`.
-- If a command is expensive, unavailable, or unsafe in the current environment, say so.
+- **Broad flake, package or test changes:** consider `nix flake check --impure`
+  for the full suite. Devenv requires `--impure`.
 
-## Nix conventions
+## Edit shared agent skills
 
-- Prefer `lib` helpers over raw `builtins` when there is a clear equivalent and nearby code follows that style.
-- Modules should define `options` and `config` where applicable, use the usual module argument pattern, and gate optional config with `lib.mkIf`.
-- Prefer profiles for reusable configuration clusters and modules for low-level composable behavior.
-- Do not bump `system.stateVersion` casually.
-- Keep flake inputs deduplicated with `follows` where practical.
-- Avoid introducing dead code or unused bindings.
+Pi and Claude Code share `users/profiles/agents/skills/<name>/SKILL.md`.
+Use [writing-for-agents](users/profiles/agents/skills/writing-for-agents/SKILL.md)
+when revising instructions or skills.
 
-## Safety boundaries
-
-- Do not hand-edit `secrets/*.age`; regenerate them with agenix workflows when needed.
-- Do not read or expose plaintext files under `secrets/` unless explicitly required for a local operation.
-- Do not manually edit `flake.lock`; update it through Nix tooling when requested.
-- Ignore generated/cache paths such as `result`, `.direnv/`, and `.devenv/`.
-
-## Version control
-
-This repository uses **JJ (Jujutsu)** with a Git backend. Prefer `jj` over `git` for version-control operations. For multi-step work, use the jj-todo workflow with empty commits carrying `[task:*]` flags.
-
-## Shared agent skills
-
-- `users/profiles/agents/skills/<name>/SKILL.md` serves both Pi and Claude Code. Use `nu` for shell examples. Avoid agent-specific syntax (such as Claude Code shell interpolation) and hard-coded subagent models.
-- Match the frontmatter `name` to the directory. Quote `description` and state when to use the skill. Set `disable-model-invocation: true` for manual-only skills.
-- Lead with workflow and local conventions, not tutorials. Link detailed material in `references/` and resolve helpers in `scripts/` relative to the skill directory, not the workspace.
+- Match the frontmatter `name` to the directory. Quote `description` and say
+  when to use the skill. Set `disable-model-invocation: true` for manual-only skills.
+- Lead with the workflow and local conventions. Link details in `references/`.
+  Resolve helpers in `scripts/` relative to the skill directory, not the workspace.
+- Fence Nushell examples with `nu`. Avoid agent-specific syntax and hard-coded
+  subagent models.

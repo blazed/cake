@@ -22,5 +22,3 @@ description: "Write clear, actionable agent instructions. Use when creating or r
 5. Walk through a normal request and a boundary case. Check that the intended
    branch is reachable, links resolve from the installed location, and examples
    match the user's shell. Remove repetition and advice that changes no behaviour.
-
-Inspired by Matt Pocock's [writing-for-agents](https://github.com/mattpocock/skills/tree/main/skills/productivity/writing-for-agents).

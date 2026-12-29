@@ -45,5 +45,3 @@ Use a local index of open links or GitHub's child list. Keep details in the reco
 4. Leave a named next question and map location for the next session. Finish
    when the destination is met and no required decision or undefined area remains.
    Offer a spec or ticket breakdown; do not start implementation.
-
-Inspired by Matt Pocock's [wayfinder](https://github.com/mattpocock/skills/tree/main/skills/engineering/wayfinder).

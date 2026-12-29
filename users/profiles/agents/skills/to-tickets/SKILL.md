@@ -29,5 +29,3 @@ disable-model-invocation: true
    into `jj-todo` specifications, not one revision per external issue by default.
    Report links or IDs, remaining blockers and next available work. Stop before
    implementation. Leave the parent open.
-
-Inspired by Matt Pocock's [to-tickets](https://github.com/mattpocock/skills/tree/main/skills/engineering/to-tickets).
