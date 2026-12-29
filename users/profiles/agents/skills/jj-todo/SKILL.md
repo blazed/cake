@@ -31,6 +31,11 @@ Use `draft` only while planning. Before work begins, turn every actionable task 
 
 ## Write Executable Task Specifications
 
+When decomposing work, apply the [slicing rules](../to-tickets/references/slicing.md).
+For tracked work, follow [ticket intake](../to-tickets/references/tracking.md#ticket-intake)
+before planning. One ticket may span several revisions; link its URL or path in
+each task's context.
+
 A ready task description should contain:
 
 ```markdown
