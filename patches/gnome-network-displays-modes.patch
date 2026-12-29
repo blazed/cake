@@ -1,0 +1,96 @@
+--- a/src/wfd/wfd-video-codec.h
++++ b/src/wfd/wfd-video-codec.h
+@@ -57,4 +57,6 @@
+ 
+ G_DEFINE_AUTOPTR_CLEANUP_FUNC (WfdVideoCodec, wfd_video_codec_unref)
+ 
++WfdResolution *wfd_select_mode (guint32 cea, const gchar *mode);
++
+ G_END_DECLS
+--- a/src/wfd/wfd-video-codec.c
++++ b/src/wfd/wfd-video-codec.c
+@@ -495,3 +495,26 @@
+                resolution->interlaced ? "i" : "p");
+     }
+ }
++
++WfdResolution *
++wfd_select_mode (guint32 cea, const gchar *mode)
++{
++  /* CEA indices: 1080p60, 1080p30, 720p60, 720p30, mandatory 480p60. */
++  const guint preferred[] = { 8, 7, 6, 5, 0 };
++  guint index = 7; /* Upstream fallback if the receiver omits usable modes. */
++  if (g_strcmp0 (mode, "force-60") == 0)
++    index = 8;
++  else if (g_strcmp0 (mode, "smooth") == 0 && (cea & (1u << 6)))
++    index = 6;
++  else if (g_strcmp0 (mode, "quality") != 0 || !(cea & (1u << 7)))
++    for (guint i = 0; i < G_N_ELEMENTS (preferred); i++)
++      if (cea & (1u << preferred[i]))
++        {
++          index = preferred[i];
++          break;
++        }
++
++  WfdResolution *resolution = wfd_resolution_new ();
++  *resolution = cea_resolutions[index];
++  return resolution;
++}
+--- a/src/wfd/wfd-client.c
++++ b/src/wfd/wfd-client.c
+@@ -138,36 +138,9 @@
+   else
+     g_warning ("No codec/resolution could be found, falling back to defaults!");
+ 
+-#if 0
+-  /* The native resolution reported by some devices is just useless */
+-  if (codec->native)
+-    self->params->selected_resolution = wfd_resolution_copy (codec->native);
+-  else
+-    {
+-      /* Find a good resolution. */
+-      g_autoptr(GList) resolutions = NULL;
+-      GList *last;
+-
+-      resolutions = wfd_video_codec_get_resolutions (codec);
+-      resolutions = g_list_sort (resolutions, compare_resolutions);
+-      last = g_list_last (resolutions);
+-      if (last)
+-        self->params->selected_resolution = wfd_resolution_copy ((WfdResolution *) last->data);
+-      else
+-        {
+-#endif
+-  /* Create a standard full HD resolution if everything fails. */
+-  g_warning ("WfdClient: No resolution found, falling back to standard FullHD resolution.");
+-  self->params->selected_resolution = wfd_resolution_new ();
+-  self->params->selected_resolution->width = 1920;
+-  self->params->selected_resolution->height = 1080;
+-  self->params->selected_resolution->refresh_rate = 30;
+-  self->params->selected_resolution->interlaced = FALSE;
+-#if 0
+-}
+-}
+-#endif
+-  g_debug ("selected resolution %i, %i @%i", self->params->selected_resolution->width, self->params->selected_resolution->height, self->params->selected_resolution->refresh_rate);
++  self->params->selected_resolution = wfd_select_mode (codec ? codec->cea_sup : 0,
++                                                       g_getenv ("GND_MODE"));
++  g_message ("selected resolution %i, %i @%i", self->params->selected_resolution->width, self->params->selected_resolution->height, self->params->selected_resolution->refresh_rate);
+ 
+   /* We currently only support AAC with two channels  */
+   for (i = 0; i < self->params->audio_codecs->len; i++)
+--- a/src/wfd/wfd-media-factory.c
++++ b/src/wfd/wfd-media-factory.c
+@@ -527,10 +527,9 @@
+   guint gop_size = resolution->refresh_rate;
+   guint bitrate_kbit = wfd_video_codec_get_max_bitrate_kbit (codec);
+ 
+-  /* Limit initial video bitrate to 512kBit/s to ensure we don't
+-   * saturate the wifi link.
+-   * This is a rather bad method, but it kind of works. */
+-  bitrate_kbit = MIN (bitrate_kbit, 512 * 8);
++  /* Keep the stock cap except for the tested 1080p60 stream. */
++  gboolean full_hd_60 = resolution->height == 1080 && resolution->refresh_rate == 60;
++  bitrate_kbit = MIN (bitrate_kbit, full_hd_60 ? 10000 : 4096);
+ 
+   if (resolution->interlaced)
+     g_warning ("Resolution should never be set to interlaced as that is not supported with all codecs.");

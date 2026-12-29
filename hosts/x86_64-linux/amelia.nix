@@ -3,6 +3,7 @@
   config,
   lib,
   pkgs,
+  self,
   ...
 }:
 let
@@ -47,6 +48,8 @@ in
     ../../profiles/tailscale.nix
     ../../profiles/zram.nix
   ];
+
+  environment.systemPackages = [ self.packages.x86_64-linux.gnd ];
 
   networking.networkmanager.wifi.backend = lib.mkForce "wpa_supplicant";
   networking.wireless.iwd.enable = lib.mkForce false;

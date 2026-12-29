@@ -1,0 +1,98 @@
+--- a/src/wfd/wfd-media-factory.c
++++ b/src/wfd/wfd-media-factory.c
+@@ -126,9 +126,9 @@
+ 
+   QOSData *qos_data;
+ 
+-  GstElement *scale;
++  GstElement *scale = NULL;
+   GstElement *sinkfilter;
+-  GstElement *convert;
++  GstElement *preprocessed;
+   GstElement *queue_pre_encoder;
+   GstElement *encoder;
+   GstElement *encoder_elem;
+@@ -144,7 +144,15 @@
+   g_assert (source);
+   success &= gst_bin_add (bin, source);
+ 
+-  scale = gst_element_factory_make ("videoscale", "wfd-scale");
++  /* Keep NV12 frames on the same VA device as vah264enc. */
++  if (wfd_media_factory_profiles[self->factory_profile].video_encoder == ELEMENT_VAH264)
++    scale = gst_element_factory_make ("vapostproc", "wfd-scale");
++  gboolean use_va = scale != NULL;
++  if (use_va)
++    /* Padding a 3:2 desktop with zeroed NV12 produces green side bars. */
++    g_object_set (scale, "add-borders", FALSE, NULL);
++  else
++    scale = gst_element_factory_make ("videoscale", "wfd-scale");
+   g_object_set (scale,
+                 "qos", TRUE,
+                 NULL);
+@@ -155,6 +163,11 @@
+                               "width", G_TYPE_INT, 1920,
+                               "height", G_TYPE_INT, 1080,
+                               NULL);
++  if (use_va)
++    {
++      gst_caps_set_features (caps, 0, gst_caps_features_new ("memory:VAMemory", NULL));
++      gst_caps_set_simple (caps, "format", G_TYPE_STRING, "NV12", NULL);
++    }
+   sinkfilter = gst_element_factory_make ("capsfilter", "wfd-sinkfilter");
+   success &= gst_bin_add (bin, sinkfilter);
+   g_object_set (sinkfilter,
+@@ -162,11 +175,15 @@
+                 NULL);
+   g_clear_pointer (&caps, gst_caps_unref);
+ 
+-  convert = gst_element_factory_make ("videoconvert", "wfd-videoconvert");
+-  g_object_set (convert,
+-                "qos", TRUE,
+-                NULL);
+-  success &= gst_bin_add (bin, convert);
++  success &= gst_element_link_many (source, scale, sinkfilter, NULL);
++  preprocessed = sinkfilter;
++  if (!use_va)
++    {
++      preprocessed = gst_element_factory_make ("videoconvert", "wfd-videoconvert");
++      g_object_set (preprocessed, "qos", TRUE, NULL);
++      success &= gst_bin_add (bin, preprocessed);
++      success &= gst_element_link (sinkfilter, preprocessed);
++    }
+ 
+   queue_pre_encoder = gst_element_factory_make ("queue", "wfd-pre-encoder-queue");
+   g_object_set (queue_pre_encoder,
+@@ -310,10 +327,7 @@
+                 "max-size-time", 500 * GST_MSECOND,
+                 NULL);
+ 
+-  success &= gst_element_link_many (source,
+-                                    scale,
+-                                    sinkfilter,
+-                                    convert,
++  success &= gst_element_link_many (preprocessed,
+                                     queue_pre_encoder,
+                                     encoder,
+                                     encoding_perf,
+@@ -567,13 +581,15 @@
+       g_clear_pointer (&caps, gst_caps_unref);
+     }
+ 
+-  caps = gst_caps_new_simple ("video/x-raw",
+-                              "framerate", GST_TYPE_FRACTION, resolution->refresh_rate, 1,
+-                              "width", G_TYPE_INT, resolution->width,
+-                              "height", G_TYPE_INT, resolution->height,
+-                              NULL);
+-
++  /* Preserve the negotiated memory type and format when changing modes. */
+   sinkfilter = gst_bin_get_by_name (bin, "wfd-sinkfilter");
++  g_object_get (sinkfilter, "caps", &caps, NULL);
++  caps = gst_caps_make_writable (caps);
++  gst_caps_set_simple (caps,
++                       "framerate", GST_TYPE_FRACTION, resolution->refresh_rate, 1,
++                       "width", G_TYPE_INT, resolution->width,
++                       "height", G_TYPE_INT, resolution->height,
++                       NULL);
+   g_object_set (sinkfilter,
+                 "caps", caps,
+                 NULL);
