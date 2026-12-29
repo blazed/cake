@@ -56,32 +56,16 @@ Use JJ for fetching and local inspection as above; do not use `gh stack` checkou
 rebase, or sync commands. A review approval is not authorization to merge the PR
 or any lower layers.
 
-## Step 3: Analyze the changes
+## Step 3: Review the pinned diff
 
-**High-level summary**
+Apply the [review criteria and reporting rules](../code-review/SKILL.md#assess-the-change)
+to this PR's diff, base and head IDs, description and available requirements.
+Keep the source restrictions above; don't substitute a local branch diff.
+Check existing threads to avoid duplicate comments.
 
-- Overall purpose of the PR
-- New APIs (endpoints, functions, methods), data structures, and configuration
-- New dependencies, schema or migration changes, breaking changes
-- Architectural or design-pattern changes
+## Step 4: Suggested comments
 
-**Dependency check**
-
-- New dependencies: actively maintained? Archived or deprecated?
-- Could an existing dependency or code already in the repository do the job?
-
-**Impact assessment**
-
-- What existing code is affected, and what needs to know about the change?
-- Documentation implications
-
-## Step 4: Review focus areas
-
-A numbered list of files or directories in review order: foundational changes first, then core logic, then usages, then tests. For each, note what to focus on: API/schema design, complex logic, edge cases and error handling, performance, security, test gaps, consistency.
-
-## Step 5: Suggested comments
-
-List suggested comments grouped by file and ordered by line ascending. For each:
+Keep findings without a valid diff anchor in the review body. List suggested comments grouped by file and ordered by line ascending. For each:
 
 - Casual, lowercase, short ("consider...", "might be worth...", "nit: ...").
 - Strongly worded only for an obvious bug.
@@ -95,7 +79,7 @@ Then propose a verdict: `APPROVE`, `COMMENT`, or `REQUEST_CHANGES`, with a 1–2
 
 **Stop here and wait for the user.** They may edit, drop, or add comments, or change the verdict.
 
-## Step 6: Post the review (only after approval)
+## Step 5: Post the review (only after approval)
 
 Before posting, fetch `headRefOid`, `baseRefOid` and `baseRefName` again and compare them with
 the reviewed values. If any changed (for example after a stack rebase or a
