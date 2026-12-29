@@ -1,6 +1,7 @@
 {
   adminUser,
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -45,6 +46,31 @@ in
     ../../profiles/state.nix
     ../../profiles/tailscale.nix
     ../../profiles/zram.nix
+  ];
+
+  networking.networkmanager.wifi.backend = lib.mkForce "wpa_supplicant";
+  networking.wireless.iwd.enable = lib.mkForce false;
+  services.write-iwd-secrets.enable = lib.mkForce false;
+  services.write-nm-secrets.enable = true;
+
+  # Miracast control and DHCP only on Wi-Fi Direct group interfaces.
+  networking.firewall.interfaces."p2p-+" = {
+    allowedTCPPorts = [ 7236 ];
+    allowedUDPPorts = [ 67 ];
+  };
+
+  # Remove when pinned nixpkgs includes NixOS/nixpkgs#605052. Without this,
+  # NetworkManager misses DeviceFound signals from the sandboxed supplicant.
+  services.dbus.packages = [
+    (pkgs.writeTextDir "share/dbus-1/system.d/nm-wpa_supplicant.conf" ''
+      <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN"
+       "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+      <busconfig>
+        <policy group="wpa_supplicant">
+          <allow send_destination="org.freedesktop.NetworkManager" send_type="signal"/>
+        </policy>
+      </busconfig>
+    '')
   ];
 
   systemd.services.charge-limit = {
