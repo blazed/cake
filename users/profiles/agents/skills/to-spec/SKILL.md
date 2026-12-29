@@ -27,5 +27,3 @@ Omit empty sections. Check that every requirement is covered and no assumption
 is presented as a decision. Return the draft in chat unless saving is requested
 or configured. Follow [tracking](../to-tickets/references/tracking.md) to save
 or publish; a GitHub spec can become the parent issue. Stop before decomposition.
-
-Inspired by Matt Pocock's [to-spec](https://github.com/mattpocock/skills/tree/main/skills/engineering/to-spec).

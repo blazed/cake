@@ -75,5 +75,3 @@ requirement and relevant entry point rather than inventing an anchor.
 
 If nothing actionable remains, say so. End with a brief coverage summary:
 what was reviewed, which checks actually ran and any gaps or unresolved questions.
-
-Inspired by Matt Pocock's [code-review](https://github.com/mattpocock/skills/tree/main/skills/engineering/code-review).
