@@ -44,7 +44,7 @@ Read files directly for live content; ask the writer for a current diff if neede
 The flag does not make mutating commands safe. The examples below assume the
 workspace writer unless noted.
 
-```bash
+```nu
 jj status
 jj log -r '<revset>'
 jj show <rev>
@@ -57,7 +57,7 @@ jj file show -r <rev> <fileset>
 
 ## Routine Mutations
 
-```bash
+```nu
 jj new <parent>                         # create and edit a child
 jj new --no-edit <parent>               # create without moving @
 jj edit <rev>                           # switch the working copy
@@ -65,6 +65,7 @@ jj describe <rev> -m "message"         # set description
 jj describe <rev> --stdin               # read description from stdin
 jj bookmark set <name> -r <rev>
 jj rebase -r <rev> -o <destination>
+jj revert -r <rev> -o <destination>     # apply reverse changes of a revision
 ```
 
 Use `--no-edit` whenever creating sibling or future task revisions. In scripts, use canonical `describe`, not the optional `desc` alias. Prefer `-r` for revision selection and `-o`/`--onto` over legacy `-d`/`--destination`.
@@ -75,7 +76,7 @@ After a mutation, inspect the affected revision or graph before continuing.
 
 ## Revsets and Filesets
 
-```bash
+```nu
 ::@                                      # ancestors of @
 @::                                      # descendants of @
 mine()                                   # your revisions
@@ -97,7 +98,7 @@ A bare symbol must resolve unambiguously. Prefer explicit lookup functions when 
 
 Use `jj fix` when configured repository formatters should rewrite files through JJ history. Without `-s`, JJ may use `revsets.fix` or a broad mutable-revision default; always choose the source revset deliberately.
 
-```bash
+```nu
 jj fix -s @
 jj fix -s @ 'glob:**/*.nix'
 jj fix -s @ --include-unchanged-files <fileset>
@@ -108,14 +109,14 @@ Review rewritten revisions and descendants with `jj op show -p` before continuin
 
 ## Git Interop and Publishing
 
-```bash
+```nu
 jj git fetch
 jj git push --bookmark <name>
 jj git push --change <rev>
 jj bookmark delete <name>
 ```
 
-Fetch is routine; pushing, deleting remote-tracked bookmarks, signing, and other externally visible operations require an explicit user request or a clearly established release workflow.
+Fetch is routine; pushing, deleting remote-tracked bookmarks, cryptographic signing (`jj sign`), and other externally visible operations require an explicit user request or a clearly established release workflow. A commit-message `Signed-off-by` trailer is a DCO convention, not cryptographic signing; see `conventional-commits`.
 
 Since 0.44, `jj git fetch` also fetches tags as `<name>@<remote>` and auto-tracks matching local tags, and `jj git push --all` pushes tags too. Fetched tag targets are immutable (0.45 added untracked remote tags to the default `immutable_heads()`); set `remotes.<name>.fetch-tags = '~*'` to skip tag fetching.
 
@@ -181,7 +182,7 @@ Invoke the inspection helpers with an absolute path or from the skill directory;
 
 ## Recovery
 
-```bash
+```nu
 jj op log                 # find a known-good operation
 jj op show <op-id>        # inspect what an operation changed
 jj op restore <op-id>     # restore the whole repository to that operation

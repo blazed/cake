@@ -129,10 +129,6 @@ in
         draft_commit_description = ''
           concat(
             coalesce(description, default_commit_description, "\n"),
-            if(
-              config("ui.should-sign-off").as_boolean() && !description.contains("Signed-off-by: " ++ author.name()),
-              "\nSigned-off-by: " ++ author.name() ++ " <" ++ author.email() ++ ">",
-            ),
             surround(
               "\nJJ: This commit contains the following changes:\n", "",
               indent("JJ:     ", diff.stat(72)),
@@ -141,16 +137,26 @@ in
             diff.git(),
           )
         '';
-        commit_trailers = "format_signed_off_by_trailer(self)";
+        revert_description = ''
+          concat(
+            "revert: " ++ description.first_line() ++ "\n\n",
+            "This reverts commit " ++ commit_id ++ ".\n",
+          )
+        '';
         git_push_bookmark = ''"blzd/" ++ change_id.short()'';
       };
+      "--scope" = [
+        {
+          "--when".repositories = [ "~/code/blazed" ];
+          templates.commit_trailers = "if(mine, format_signed_off_by_trailer(self))";
+        }
+      ];
       ui = {
         editor = "nvim";
         default-command = "status";
         pager = "${pkgs.delta}/bin/delta";
         diff-formatter = "difft";
         graph-style = "curved";
-        should-sign-off = false;
         show-cryptographic-signatures = true;
       };
       colors = {
