@@ -89,7 +89,7 @@ $next | to json | save --force file.json
 ## Common Operations
 
 ```nu
-open users.csv | where active == true | select name email | sort-by name
+open users.csv | where active == "true" | select name email | sort-by name
 $table | get name                          # extract a list
 $table | select name                       # preserve table rows
 $table | insert total { |row| $row.price * $row.qty }

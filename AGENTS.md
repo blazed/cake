@@ -55,3 +55,9 @@ Validation guidance:
 ## Version control
 
 This repository uses **JJ (Jujutsu)** with a Git backend. Prefer `jj` over `git` for version-control operations. For multi-step work, use the jj-todo workflow with empty commits carrying `[task:*]` flags.
+
+## Shared agent skills
+
+- `users/profiles/agents/skills/<name>/SKILL.md` serves both Pi and Claude Code. Use `nu` for shell examples. Avoid agent-specific syntax (such as Claude Code shell interpolation) and hard-coded subagent models.
+- Match the frontmatter `name` to the directory. Quote `description` and state when to use the skill. Set `disable-model-invocation: true` for manual-only skills.
+- Lead with workflow and local conventions, not tutorials. Link detailed material in `references/` and resolve helpers in `scripts/` relative to the skill directory, not the workspace.

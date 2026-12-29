@@ -4,7 +4,8 @@ Use this reference only when the `jj_todo` Pi tool is unavailable or when a DAG 
 
 ## Resolve Script Paths
 
-Scripts are not guaranteed to be on `PATH`. Resolve them relative to the skill directory and invoke them by absolute path.
+Replace `/path/to/skills` with the absolute parent directory of the installed
+`jj-todo` and `jj-core` skills. Do not assume their scripts are on `PATH`.
 
 | Script | Purpose |
 | --- | --- |
@@ -15,12 +16,12 @@ Scripts are not guaranteed to be on `PATH`. Resolve them relative to the skill d
 | `jj-flag-update <REV> <FLAG>` | Update one task prefix |
 | `jj-find-flagged [FLAG]` | List task revisions |
 
-The canonical flag list is also recorded in `../scripts/_flags.nu`. `jj-show-desc` is provided by the `jj-core` skill.
+The canonical flag list is also recorded in `/path/to/skills/jj-todo/scripts/_flags.nu`. `jj-show-desc` is provided by the `jj-core` skill.
 
 ## Create a Linear Chain
 
-```bash
-/path/to/scripts/jj-todo-create @ "Add validation" "## Context
+```nu
+/path/to/skills/jj-todo/scripts/jj-todo-create @ "Add validation" "## Context
 ...
 
 ## Requirements
@@ -30,7 +31,7 @@ The canonical flag list is also recorded in `../scripts/_flags.nu`. `jj-show-des
 - ..."
 # prints first change ID
 
-/path/to/scripts/jj-todo-create <first-id> "Add validation tests" "<complete body>"
+/path/to/skills/jj-todo/scripts/jj-todo-create <first-id> "Add validation tests" "<complete body>"
 ```
 
 Every creation uses `jj new --no-edit`; verify that the working copy did not move. Use the returned change ID as the next task's parent.
@@ -39,78 +40,72 @@ Use `--draft` only for an intentionally incomplete specification. Update it to `
 
 ## Start and Update a Task
 
-```bash
+```nu
 jj edit <task-id>
-/path/to/scripts/jj-show-desc @
-/path/to/scripts/jj-flag-update @ wip
+/path/to/skills/jj-core/scripts/jj-show-desc @
+/path/to/skills/jj-todo/scripts/jj-flag-update @ wip
 ```
 
 Before editing, inspect the task's parents and confirm no ancestor has an incomplete task flag. After switching, verify `@` is the intended change before updating its status.
 
 List state with:
 
-```bash
-/path/to/scripts/jj-find-flagged
-/path/to/scripts/jj-find-flagged wip
-/path/to/scripts/jj-find-flagged todo
+```nu
+/path/to/skills/jj-todo/scripts/jj-find-flagged
+/path/to/skills/jj-todo/scripts/jj-find-flagged wip
+/path/to/skills/jj-todo/scripts/jj-find-flagged todo
 ```
 
 ## Review and Transition
 
 Without arguments, `jj-todo-next` prints the current specification and candidate child classifications:
 
-```bash
-/path/to/scripts/jj-todo-next
+```nu
+/path/to/skills/jj-todo/scripts/jj-todo-next
 ```
 
 These classifications are advisory. Before transitioning, independently confirm the chosen revision is a child, is `todo`, and has only `done` task parents and ancestors.
 
 Prefer an explicit, inspectable transition:
 
-```bash
-/path/to/scripts/jj-flag-update @ done
+```nu
+/path/to/skills/jj-todo/scripts/jj-flag-update @ done
 jj edit <verified-next-task-id>
-/path/to/scripts/jj-flag-update @ wip
+/path/to/skills/jj-todo/scripts/jj-flag-update @ wip
 ```
 
 The script's combined `--mark-as` mode updates the current flag before attempting `jj edit`; it is not atomic. Avoid it unless the target and dependency state were already verified and a partial transition can be recovered safely.
 
 If work is incomplete, use the accurate non-done flag instead:
 
-```bash
-/path/to/scripts/jj-flag-update @ untested
-/path/to/scripts/jj-flag-update @ review
-/path/to/scripts/jj-flag-update @ blocked
-/path/to/scripts/jj-flag-update @ standby
+```nu
+/path/to/skills/jj-todo/scripts/jj-flag-update @ untested
+/path/to/skills/jj-todo/scripts/jj-flag-update @ review
+/path/to/skills/jj-todo/scripts/jj-flag-update @ blocked
+/path/to/skills/jj-todo/scripts/jj-flag-update @ standby
 ```
 
 ## Create a Task DAG
 
 Create siblings from one completed parent:
 
-```bash
-/path/to/scripts/jj-parallel-todos --draft <parent-id> \
-  "Feature A" \
-  "Feature B" \
-  "Feature C"
+```nu
+/path/to/skills/jj-todo/scripts/jj-parallel-todos --draft <parent-id> "Feature A" "Feature B" "Feature C"
 ```
 
 The helper accepts titles rather than full specifications, so create these siblings as `draft`. Fill each description and update it to `todo` before assigning a worker.
 
 Join completed branches with an integration task:
 
-```bash
-/path/to/scripts/jj-merge-todo --draft \
-  --desc "Integrate A, B, and C; resolve conflicts and run the full suite." \
-  "Integrate features" \
-  <feature-a-id> <feature-b-id> <feature-c-id>
+```nu
+/path/to/skills/jj-todo/scripts/jj-merge-todo --draft --desc "Integrate A, B, and C; resolve conflicts and run the full suite." "Integrate features" <feature-a-id> <feature-b-id> <feature-c-id>
 ```
 
 Complete the integration specification and change it to `todo` before work begins. A multi-parent task depends on every parent; do not begin it until every task parent is `done`.
 
 ## Manual Inspection
 
-```bash
+```nu
 jj log -r 'description(substring:"[task:")'
 jj log -r 'ancestors(<task-id>, 2)'
 jj log -r 'descendants(<task-id>, 2)'

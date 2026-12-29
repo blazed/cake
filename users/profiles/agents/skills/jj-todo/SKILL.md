@@ -112,18 +112,6 @@ the coordinator’s `@`. Verify the preview matches the reviewed commit.
 
 Use `untested`, `review`, `blocked`, or `standby` instead of `done` whenever their conditions apply.
 
-## Tool Actions
-
-| Action | Use |
-| --- | --- |
-| `list` | List flagged task revisions, optionally by flag |
-| `next` | Review the current task; only `todo` children whose task ancestors are all `done` are ready |
-| `create` | Create a `todo` or `draft` revision without moving `@` |
-| `update` | Change one task flag while preserving its description |
-| `check` | Count task states and detect conflicts or suspicious WIP state |
-
-`create` and `update` default to `dryRun: true`. Applying requires `dryRun: false` plus the matching one-use `previewToken`; changed repository state invalidates the token. Previews default to a fresh snapshot so their exact revision and operation identity are current. The tool does not replace `jj edit`, full graph inspection, rebases, splits, or merge construction.
-
 ## Dependency and Concurrency Rules
 
 - Task ancestors are dependencies, not merely history.
@@ -146,10 +134,6 @@ Stop rather than improvising when:
 
 Explain the state and wait for direction. Do not silently rebase, restore, squash, abandon, or rewrite other task revisions.
 
-## CLI Fallback
-
-When `jj_todo` is unavailable, use the Nushell helper scripts documented in [CLI workflow](references/cli-workflow.md). Invoke scripts by absolute path; do not assume they are on `PATH`. Prefer the tool whenever it is available.
-
 ## Landing Task Revisions
 
 `[task:*]` subjects are private: `git.private-commits` blocks them from being pushed. When the work is done and is being pushed or opened as a PR, rewrite each task revision's description:
@@ -171,8 +155,8 @@ tips. Apply the landing rules above to completed task revisions; unfinished or
 private task ancestors must not leak into a published stack. Do not bypass
 `git.private-commits` through Git or `gh stack` branch pushes.
 
-Use the stacked-PR recipe in `jj-core`: push selected bookmarks with JJ, create
-PRs with explicit chained bases, then link PR numbers bottom-to-top. Keep local
+Use the [stacked-PR recipe](../jj-core/references/stacked-prs.md) in `jj-core`: push selected bookmarks with JJ, create
+PRs with explicit chained bases, then link full PR URLs bottom-to-top. Keep local
 task planning in JJ; do not adopt the stack with `gh stack init` or let `gh stack`
 manage local rebases. Publishing and merging require separate authorization.
 

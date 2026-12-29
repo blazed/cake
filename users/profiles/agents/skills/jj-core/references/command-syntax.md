@@ -5,7 +5,7 @@
 Most commands that select revisions accept `-r`. Prefer `-r` in snippets and
 scripts because long-form names and positional aliases vary by command.
 
-```bash
+```nu
 jj log -r <revset>          # ✅ idiomatic
 jj log --revision <revset>  # ✅ canonical for log
 jj show <revset>            # ✅ positional; -r is accepted as an alias
@@ -21,7 +21,7 @@ argument. Prefer `-r` unless the long form is important for readability.
 
 ## Canonical Command Names
 
-```bash
+```nu
 jj describe <rev> -m "msg"       # Canonical; default alias: jj desc
 jj operation log                 # Canonical; default alias: jj op log
 jj bookmark set name -r <rev>    # Canonical; default alias: jj b set ...
@@ -32,7 +32,7 @@ missing from `jj help <alias>` or overridden by config.
 
 ## Commonly Used Short Flags
 
-```bash
+```text
 -G                        # Short for --no-graph
 -o                        # Short for --onto (prefer over legacy -d)
 -f / -t                   # Short for --from / --to (various commands)
@@ -41,7 +41,7 @@ missing from `jj help <alias>` or overridden by config.
 
 ## Legacy / Deprecated Forms
 
-```bash
+```nu
 # ⚠️ Legacy-ish             # ✅ Prefer
 jj rebase -d main           → jj rebase -o main
 jj split -d main            → jj split -o main
@@ -53,7 +53,7 @@ jj describe --edit          → jj describe --editor   # --edit removed in 0.42
 
 ### Reading Revision Info
 
-```bash
+```nu
 # Get description only (for processing)
 jj log -r <rev> -n1 --no-graph -T description
 
@@ -73,22 +73,30 @@ jj log -r <rev> -T 'change_id.shortest(4) ++ " " ++ description.first_line()'
 
 ### Modifying Descriptions
 
-```bash
+```nu
 # Change description from string
 jj describe <rev> -m "New description"
 
 # Change description from stdin (for scripts)
 echo "New description" | jj describe <rev> --stdin
 
-# Change description from file
-jj describe <rev> --stdin < /path/to/description.txt
+# Load the file and review the full description, including trailers.
+let description = (open --raw /path/to/description.txt)
+print $description
+```
+
+Stop if the text is empty or unexpected. After confirming `$rev` resolves to
+exactly one intended revision, apply the reviewed value:
+
+```nu
+$description | jj describe $rev --stdin
 ```
 
 **Key insight:** `--stdin` is essential for scripted description updates.
 
 ### Creating Revisions
 
-```bash
+```nu
 # Create and edit immediately (moves @)
 jj new <parent> -m "Description"
 
@@ -106,7 +114,7 @@ jj new --no-edit <parent1> <parent2> -m "Merge point"
 
 ### Operation Safety
 
-```bash
+```nu
 # Inspect old repository state without switching the real repo
 jj --at-op=<op-id> status
 
@@ -151,7 +159,7 @@ Useful optional keys:
 
 ### Basic Revsets
 
-```bash
+```text
 @                    # Working copy
 @-                   # Parent(s) of working copy
 @+                   # Children of working copy
@@ -161,7 +169,7 @@ Useful optional keys:
 
 ### Operators
 
-```bash
+```text
 <rev>::<rev>         # Descendants of left that are ancestors of right
 <rev>..              # Revisions that are not ancestors of rev
 ..<rev>              # Ancestors of rev, excluding root
@@ -175,7 +183,7 @@ roww::               # roww and all descendants
 
 ### Functions
 
-```bash
+```text
 description(glob:"pattern")       # Match description
 subject(substring:"text")         # Match first line
 change_id(abc)                    # Explicit change ID prefix
@@ -187,7 +195,7 @@ conflicts()                       # Commits with conflicts
 
 ### Combining
 
-```bash
+```text
 rev1 | rev2        # Union (OR)
 rev1 & rev2        # Intersection (AND)
 rev1 ~ rev2        # Difference
@@ -198,7 +206,7 @@ mine() & ::@       # Your changes in current ancestry
 
 By default, a plain path is a cwd-relative `prefix-glob:` pattern.
 
-```bash
+```nu
 jj diff src                  # src and descendants
 jj diff 'glob:"src/*.rs"'    # shell-style glob in cwd
 jj diff 'file:"src/*"'       # literal cwd-relative file path with special char
@@ -219,7 +227,7 @@ changes, see [batch operations](batch-operations.md).
 
 ## Debugging
 
-```bash
+```nu
 # Did my command work?
 jj log -r <rev> -T 'change_id ++ " " ++ description.first_line()'
 

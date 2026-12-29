@@ -17,29 +17,25 @@ quoted arguments; never interpolate PR content into shell code.
 
 If the user named a PR, use it. Otherwise list open PRs where the user is assigned, requested, or has already reviewed:
 
-```bash
-gh pr list \
-  --search "is:open (review-requested:@me OR reviewed-by:@me OR assignee:@me)" \
-  --limit 10 \
-  --json number,title,author,createdAt \
-  --jq '.[] | "#\(.number) \(.title) (\(.author.login), \(.createdAt[:10]))"'
+```nu
+gh pr list --search "is:open (review-requested:@me OR reviewed-by:@me OR assignee:@me)" --limit 10 --json number,title,author,createdAt --jq '.[] | "#\(.number) \(.title) (\(.author.login), \(.createdAt[:10]))"'
 ```
 
 Present the results as a numbered list and ask which to review. If there is only one, confirm before proceeding.
 
 ## Step 2: Gather the PR
 
-```bash
+```nu
 gh pr view '<N>' --json number,title,body,author,baseRefName,baseRefOid,headRefName,headRefOid,isCrossRepository
 gh pr diff '<N>'
-gh api 'repos/{owner}/{repo}/pulls/<N>/comments' --jq '.[] | {id, path, line, user: .user.login, body}'
+gh api 'repos/{owner}/{repo}/pulls/<N>/comments' --paginate --jq '.[] | {id, path, line, user: .user.login, body}'
 ```
 
 `gh api` fills in `{owner}` and `{repo}` from the current repository. Keep `headRefOid` — every comment is anchored to it.
 
 To read full files at the PR head without checking out a branch (same-repository PRs with verified `origin` only):
 
-```bash
+```nu
 jj git fetch --remote origin --branch '<headRefName>'
 jj file show -r 'commit_id(<headRefOid>)' '<path>'
 ```
@@ -106,7 +102,7 @@ the reviewed values. If any changed (for example after a stack rebase or a
 lower-layer merge), refresh the diff and comment anchors and obtain approval of
 any revised review. Do not post stale findings against the old head.
 
-Post everything as **one** review. Write the payload to a temporary file:
+Post everything as **one** review. Save the JSON payload in a private temporary file and set `$payload` to its absolute path:
 
 ```json
 {
@@ -120,8 +116,8 @@ Post everything as **one** review. Write the payload to a temporary file:
 }
 ```
 
-```bash
-gh api 'repos/{owner}/{repo}/pulls/<N>/reviews' --method POST --input review.json
+```nu
+gh api 'repos/{owner}/{repo}/pulls/<N>/reviews' --method POST --input $payload
 ```
 
 - `side` is `RIGHT` for added/unchanged lines and `LEFT` for deleted lines.
@@ -131,8 +127,8 @@ gh api 'repos/{owner}/{repo}/pulls/<N>/reviews' --method POST --input review.jso
 
 Replies to existing threads are posted immediately and separately, so include them in the approved plan too. Pass the approved text as data in `$reply`:
 
-```bash
-gh api 'repos/{owner}/{repo}/pulls/<N>/comments/<comment_id>/replies' -f body="$reply"
+```nu
+gh api 'repos/{owner}/{repo}/pulls/<N>/comments/<comment_id>/replies' -f $"body=($reply)"
 ```
 
 Report the review URL from the response (`html_url`) when done.

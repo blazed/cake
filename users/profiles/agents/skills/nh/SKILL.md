@@ -2,7 +2,7 @@
 name: nh
 description: "Switch NixOS/Home Manager configs with nh — cleaner interface for builds, switches, and garbage collection. Use when running os/home switch or pruning old generations."
 metadata:
-  related: [nix, nix-flake]
+  related: [nix]
   keywords: ["switch", "home-switch", "nixos", "home-manager", "generation", "prune", "nh"]
 ---
 

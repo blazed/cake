@@ -27,7 +27,7 @@ your script runs and removes declared flags from rest args.
 
 ## Validation
 
-```bash
+```nu
 nu --ide-check 100 script.nu
 nu script.nu --help
 ```

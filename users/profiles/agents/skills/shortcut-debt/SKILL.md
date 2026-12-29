@@ -1,6 +1,6 @@
 ---
 name: shortcut-debt
-description: Find shortcut comments that record deliberate shortcuts and deferred upgrades.
+description: "Find shortcut comments that record deliberate shortcuts and deferred upgrades."
 disable-model-invocation: true
 ---
 
