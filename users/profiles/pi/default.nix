@@ -18,6 +18,7 @@ let
     "npm:@vanillagreen/pi-tool-renderer@2.1.0"
     "npm:pi-claude-bridge@0.13.4"
     "npm:pi-compaction-recall@0.4.0"
+    "npm:@nijaru/pi-provider-compaction@0.0.28"
     "npm:pi-web-access@0.49.0"
     (toString (import ./subagents.nix { inherit pkgs; }))
   ];
@@ -42,6 +43,10 @@ let
     enableInstallTelemetry = false;
     enableSkillCommands = true;
     packages = thirdPartyPackages;
+    providerCompaction = {
+      cachedSummaries = true;
+      nativeCheckpoints = true;
+    };
     steeringMode = "all";
     followUpMode = "all";
     showCacheMissNotices = true;
